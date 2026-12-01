@@ -1,4 +1,3 @@
-(() => {
     'use strict';
 
     const DEFAULT_BUILD_ID = 1;
@@ -11,7 +10,7 @@
         builds: [
             {
                 id: 1,
-                name: 'MANSORY PACK v2',
+                name: 'MANSORY PACK v1',
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.css',
                 urls: [
