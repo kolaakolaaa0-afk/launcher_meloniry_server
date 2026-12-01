@@ -25,12 +25,12 @@
             },
             {
                 id: 2,
-                name: 'Drift / Handling Pack',
+                name: 'Сырная шаурма',
                 cssMatch: 'hud.css',
-                cssOverrideUrl: 'https://example.com/build-2/hud.css',
+                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/shaurma-work-mansory/refs/heads/main/radmir-old-hud.css',
                 urls: [
-                    'https://example.com/build-2/loader-module-hud-assets.js',
-                    'https://example.com/build-2/radmir-old-hud.js'
+                    'https://raw.githubusercontent.com/kolaakolaaa0-afk/shaurma-work-mansory/refs/heads/main/loader-module-hud-assets.js',
+                    'https://raw.githubusercontent.com/kolaakolaaa0-afk/shaurma-work-mansory/refs/heads/main/radmir-old-hud.js'
                 ]
             },
             {
