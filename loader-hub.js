@@ -75,7 +75,7 @@
     let startedOnce = false;
 
     const cssCacheByBuild = Object.create(null);
-    const nativeFetch = window.fetch.bind(window);
+    const nativeFetch = typeof window.fetch === 'function' ? window.fetch.bind(window) : null;
 
     function getBuildById(id) {
         return SITE_CONFIG.builds.find((b) => Number(b.id) === Number(id)) || null;
@@ -115,6 +115,7 @@
             syncReplacedLinksForCurrentBuild();
             return Promise.resolve(entry.css);
         }
+        if (!nativeFetch) return Promise.reject(new Error('fetch is unavailable'));
 
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), LOAD_TIMEOUT_MS);
@@ -228,19 +229,21 @@
             });
         }
 
-        window.fetch = async (input, init) => {
-            const url = typeof input === 'string' || input instanceof URL ? String(input) : (input && input.url) || '';
-            const method = (init && init.method) || (input && input.method) || 'GET';
-            const build = getCurrentBuild();
-            if (build && !build.preserveOriginalCss && String(method).toUpperCase() === 'GET' && isTargetCssUrl(url, build)) {
-                const css = await fetchBuildCss(build);
-                return new Response(css, {
-                    status: 200,
-                    headers: { 'Content-Type': 'text/css; charset=utf-8' }
-                });
-            }
-            return nativeFetch(input, init);
-        };
+        if (nativeFetch) {
+            window.fetch = async (input, init) => {
+                const url = typeof input === 'string' || (typeof URL !== 'undefined' && input instanceof URL) ? String(input) : (input && input.url) || '';
+                const method = (init && init.method) || (input && input.method) || 'GET';
+                const build = getCurrentBuild();
+                if (build && !build.preserveOriginalCss && String(method).toUpperCase() === 'GET' && isTargetCssUrl(url, build)) {
+                    const css = await fetchBuildCss(build);
+                    return new Response(css, {
+                        status: 200,
+                        headers: { 'Content-Type': 'text/css; charset=utf-8' }
+                    });
+                }
+                return nativeFetch(input, init);
+            };
+        }
 
         const origOpen = XMLHttpRequest.prototype.open;
         XMLHttpRequest.prototype.open = function (method, url, ...rest) {
@@ -751,6 +754,10 @@
         const localScript = stagedAssets && stagedAssets.urls.includes(cleanUrl);
 
         if (!isCss && !localScript) {
+            if (!nativeFetch) {
+                failLoad('fetch is unavailable');
+                return;
+            }
             timeoutTimer = setTimeout(() => {
                 if (settled || seq !== loadSeq) return;
                 settled = true;
