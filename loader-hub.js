@@ -27,10 +27,10 @@
                 id: 2,
                 name: 'Сырная шаурма',
                 cssMatch: 'hud.css',
-                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/shaurma-work-mansory/refs/heads/main/radmir-old-hud.css',
+                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/hud-shaurma-chez.css',
                 urls: [
-                    'https://raw.githubusercontent.com/kolaakolaaa0-afk/shaurma-work-mansory/refs/heads/main/loader-module-hud-assets.js',
-                    'https://raw.githubusercontent.com/kolaakolaaa0-afk/shaurma-work-mansory/refs/heads/main/radmir-old-hud.js'
+                    'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/image-shaurma-chez.js',
+                    'https://raw.githubusercontent.com/kolaakolaaa0-afk/shaurma-work-mansory/refs/heads/main/hud-shaurma-chez.js'
                 ]
             },
             {
