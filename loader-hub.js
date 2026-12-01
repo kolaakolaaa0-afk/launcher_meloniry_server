@@ -2,17 +2,19 @@
     'use strict';
 
     const DEFAULT_BUILD_ID = 1;
-    const LOADER_TITLE = 'RADMIR BUILD HUB';
 
-    const BUILDS = [
-        { id: 1, name: 'Сборка #1', url: '' },
-        { id: 2, name: 'Build #2', url: 'https://example.com/build-2.js' },
-        { id: 3, name: 'Build #3', url: 'https://example.com/build-3.js' },
-        { id: 4, name: 'Build #4', url: 'https://example.com/build-4.js' },
-        { id: 5, name: 'Build #5', url: 'https://example.com/build-5.js' }
-    ];
-
-    const AUTO_HIDE_MS = 3500;
+    const SITE_CONFIG = {
+        loaderName: 'RADMIR BUILD HUB',
+        kicker: 'Build installer',
+        autoHideMs: 3500,
+        builds: [
+            { id: 1, name: 'MANSORY PACK v1', url: '' },
+            { id: 2, name: 'Drift / Handling Pack', url: 'https://example.com/build-2.js' },
+            { id: 3, name: 'HUD & Interface Pack', url: 'https://example.com/build-3.js' },
+            { id: 4, name: 'Media / Recording Pack', url: 'https://example.com/build-4.js' },
+            { id: 5, name: 'Performance / Lite Pack', url: 'https://example.com/build-5.js' }
+        ]
+    };
 
     let ui = null;
     let hideTimer = null;
@@ -26,14 +28,16 @@
         }
     }
 
-    function getLoaderTitle() {
-        const val = typeof window.RADMIR_LOADER_NAME === 'string' ? window.RADMIR_LOADER_NAME.trim() : '';
-        return val || LOADER_TITLE;
+    function resolveLoaderName() {
+        const fromSite = typeof SITE_CONFIG.loaderName === 'string' ? SITE_CONFIG.loaderName.trim() : '';
+        const fromAsi = typeof window.RADMIR_LOADER_NAME === 'string' ? window.RADMIR_LOADER_NAME.trim() : '';
+        return fromSite || fromAsi || 'RADMIR BUILD HUB';
     }
 
-    function getBuildName(fallback) {
-        const val = typeof window.RADMIR_BUILD_NAME === 'string' ? window.RADMIR_BUILD_NAME.trim() : '';
-        return val || fallback;
+    function resolveBuildName(item) {
+        const fromSite = item && typeof item.name === 'string' ? item.name.trim() : '';
+        const fromAsi = typeof window.RADMIR_BUILD_NAME === 'string' ? window.RADMIR_BUILD_NAME.trim() : '';
+        return fromSite || fromAsi || 'Сборка';
     }
 
     function ensureUi() {
@@ -44,319 +48,254 @@
             const style = document.createElement('style');
             style.id = 'radmir-hub-style';
             style.textContent = `
-                @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
-
                 #radmir-hub-ui {
-                    --rh-bg: #111315;
-                    --rh-top: #16191c;
-                    --rh-line: #2b3035;
-                    --rh-text: #f1f3f4;
-                    --rh-muted: #9aa2aa;
-                    --rh-accent: #f28b32;
-                    --rh-green: #55c58a;
-                    --rh-red: #ef6666;
-                    --rh-amber: #e5ad55;
-
-                    position: fixed;
-                    right: 24px;
-                    bottom: 24px;
-                    width: min(390px, calc(100vw - 32px));
-                    color: var(--rh-text);
-                    background: var(--rh-bg);
-                    border: 1px solid var(--rh-line);
-                    border-radius: 13px;
-                    box-shadow: 0 18px 55px rgba(0, 0, 0, .55);
-                    overflow: hidden;
-                    z-index: 2147483647;
-                    opacity: 1;
-                    transform: translateY(0) scale(1);
-                    transform-origin: bottom right;
-                    font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
-                    font-size: 12px;
-                    -webkit-font-smoothing: antialiased;
-                    transition: opacity .22s ease, transform .22s ease;
-                    animation: rh-enter .32s cubic-bezier(.2, .75, .25, 1) both;
+                    position: fixed !important;
+                    right: 24px !important;
+                    bottom: 24px !important;
+                    width: min(390px, calc(100vw - 32px)) !important;
+                    color: #f1f3f4 !important;
+                    background: #111315 !important;
+                    border: 1px solid #2b3035 !important;
+                    border-radius: 13px !important;
+                    box-shadow: 0 18px 55px rgba(0, 0, 0, 0.7) !important;
+                    overflow: hidden !important;
+                    z-index: 2147483647 !important;
+                    opacity: 1 !important;
+                    transform: translateY(0) scale(1) !important;
+                    transform-origin: bottom right !important;
+                    font-family: "Segoe UI", Tahoma, Arial, sans-serif !important;
+                    font-size: 12px !important;
+                    line-height: 1.35 !important;
+                    transition: opacity .22s ease, transform .22s ease !important;
                 }
 
+                #radmir-hub-ui,
                 #radmir-hub-ui *,
                 #radmir-hub-ui *::before,
                 #radmir-hub-ui *::after {
-                    box-sizing: border-box;
+                    box-sizing: border-box !important;
+                    font-family: "Segoe UI", Tahoma, Arial, sans-serif !important;
                 }
 
                 #radmir-hub-ui.is-hidden {
-                    opacity: 0;
-                    transform: translateY(9px) scale(.985);
-                    pointer-events: none;
-                }
-
-                @keyframes rh-enter {
-                    from {
-                        opacity: 0;
-                        transform: translateY(12px) scale(.985);
-                    }
-                    to {
-                        opacity: 1;
-                        transform: translateY(0) scale(1);
-                    }
+                    opacity: 0 !important;
+                    transform: translateY(9px) scale(.985) !important;
+                    pointer-events: none !important;
                 }
 
                 #radmir-hub-ui .rh-top {
-                    display: flex;
-                    align-items: center;
-                    justify-content: space-between;
-                    gap: 14px;
-                    padding: 16px 17px 14px;
-                    background: var(--rh-top);
-                    border-bottom: 1px solid var(--rh-line);
+                    display: flex !important;
+                    align-items: center !important;
+                    justify-content: space-between !important;
+                    gap: 14px !important;
+                    padding: 15px 17px 13px !important;
+                    background: #16191d !important;
+                    border-bottom: 1px solid #2b3035 !important;
                 }
 
                 #radmir-hub-ui .rh-brand {
-                    display: flex;
-                    align-items: center;
-                    gap: 10px;
-                    min-width: 0;
+                    display: flex !important;
+                    align-items: center !important;
+                    gap: 10px !important;
+                    min-width: 0 !important;
                 }
 
                 #radmir-hub-ui .rh-mark {
-                    width: 30px;
-                    height: 30px;
-                    flex: 0 0 30px;
-                    display: grid;
-                    place-items: center;
-                    border-radius: 8px;
-                    background: #2b2119;
-                    color: var(--rh-accent);
-                    font-size: 15px;
-                    font-weight: 800;
-                    letter-spacing: -.8px;
+                    width: 30px !important;
+                    height: 30px !important;
+                    flex: 0 0 30px !important;
+                    display: grid !important;
+                    place-items: center !important;
+                    border-radius: 8px !important;
+                    background: #2b2119 !important;
+                    color: #f28b32 !important;
+                    font-size: 15px !important;
+                    font-weight: 800 !important;
                 }
 
                 #radmir-hub-ui .rh-brand-copy {
-                    min-width: 0;
+                    min-width: 0 !important;
                 }
 
                 #radmir-hub-ui .rh-kicker {
-                    color: var(--rh-muted);
-                    font-size: 9px;
-                    font-weight: 700;
-                    letter-spacing: 1.25px;
-                    line-height: 1.2;
-                    text-transform: uppercase;
+                    color: #9aa2aa !important;
+                    font-size: 9px !important;
+                    font-weight: 700 !important;
+                    letter-spacing: 1.2px !important;
+                    text-transform: uppercase !important;
                 }
 
                 #radmir-hub-ui .rh-loader-title {
-                    margin-top: 3px;
-                    overflow: hidden;
-                    color: var(--rh-text);
-                    font-size: 12px;
-                    font-weight: 700;
-                    text-overflow: ellipsis;
-                    white-space: nowrap;
+                    margin-top: 2px !important;
+                    color: #f1f3f4 !important;
+                    font-size: 12px !important;
+                    font-weight: 700 !important;
+                    white-space: nowrap !important;
+                    overflow: hidden !important;
+                    text-overflow: ellipsis !important;
                 }
 
                 #radmir-hub-ui .rh-close {
-                    width: 28px;
-                    height: 28px;
-                    flex: 0 0 28px;
-                    display: grid;
-                    place-items: center;
-                    padding: 0;
-                    border: 1px solid transparent;
-                    border-radius: 7px;
-                    background: transparent;
-                    color: #8b949c;
-                    font: 20px/1 Arial, sans-serif;
-                    cursor: pointer;
-                    transition: color .15s ease, background .15s ease, border-color .15s ease;
+                    width: 28px !important;
+                    height: 28px !important;
+                    flex: 0 0 28px !important;
+                    display: grid !important;
+                    place-items: center !important;
+                    padding: 0 !important;
+                    border: 1px solid transparent !important;
+                    border-radius: 7px !important;
+                    background: transparent !important;
+                    color: #9aa2aa !important;
+                    font-size: 20px !important;
+                    cursor: pointer !important;
                 }
 
                 #radmir-hub-ui .rh-close:hover {
-                    color: var(--rh-text);
-                    background: #252a2e;
-                    border-color: #343a40;
+                    color: #ffffff !important;
+                    background: #252a2e !important;
                 }
 
                 #radmir-hub-ui .rh-content {
-                    padding: 18px 18px 16px;
-                    background: var(--rh-bg);
+                    padding: 17px 18px 15px !important;
+                    background: #111315 !important;
                 }
 
                 #radmir-hub-ui .rh-build-label {
-                    margin-bottom: 6px;
-                    color: var(--rh-muted);
-                    font-size: 10px;
-                    font-weight: 700;
-                    letter-spacing: .9px;
-                    text-transform: uppercase;
+                    margin-bottom: 6px !important;
+                    color: #9aa2aa !important;
+                    font-size: 10px !important;
+                    font-weight: 700 !important;
+                    letter-spacing: .8px !important;
+                    text-transform: uppercase !important;
                 }
 
                 #radmir-hub-ui .rh-build-name {
-                    overflow: hidden;
-                    color: var(--rh-text);
-                    font-size: 18px;
-                    font-weight: 700;
-                    letter-spacing: -.45px;
-                    line-height: 1.25;
-                    text-overflow: ellipsis;
-                    white-space: nowrap;
+                    color: #ffffff !important;
+                    font-size: 18px !important;
+                    font-weight: 700 !important;
+                    white-space: nowrap !important;
+                    overflow: hidden !important;
+                    text-overflow: ellipsis !important;
                 }
 
                 #radmir-hub-ui .rh-status-line {
-                    display: flex;
-                    align-items: center;
-                    gap: 8px;
-                    margin-top: 13px;
-                    min-height: 18px;
+                    display: flex !important;
+                    align-items: center !important;
+                    gap: 8px !important;
+                    margin-top: 12px !important;
                 }
 
                 #radmir-hub-ui .rh-status-dot {
-                    width: 7px;
-                    height: 7px;
-                    flex: 0 0 7px;
-                    border-radius: 50%;
-                    background: var(--rh-amber);
-                    box-shadow: 0 0 0 3px rgba(229, 173, 85, .14);
-                }
-
-                #radmir-hub-ui .rh-status-dot.is-loading {
-                    animation: rh-pulse 1.25s ease-in-out infinite;
+                    width: 7px !important;
+                    height: 7px !important;
+                    flex: 0 0 7px !important;
+                    border-radius: 50% !important;
+                    background: #e5ad55 !important;
                 }
 
                 #radmir-hub-ui .rh-status-dot.is-ok {
-                    background: var(--rh-green);
-                    box-shadow: 0 0 0 3px rgba(85, 197, 138, .14);
+                    background: #55c58a !important;
                 }
 
                 #radmir-hub-ui .rh-status-dot.is-error {
-                    background: var(--rh-red);
-                    box-shadow: 0 0 0 3px rgba(239, 102, 102, .14);
-                }
-
-                @keyframes rh-pulse {
-                    0%, 100% { opacity: 1; }
-                    50% { opacity: .38; }
+                    background: #ef6666 !important;
                 }
 
                 #radmir-hub-ui .rh-status {
-                    min-width: 0;
-                    overflow: hidden;
-                    color: #d0d5d9;
-                    font-size: 12px;
-                    text-overflow: ellipsis;
-                    white-space: nowrap;
+                    color: #d6dce0 !important;
+                    font-size: 12px !important;
+                    white-space: nowrap !important;
+                    overflow: hidden !important;
+                    text-overflow: ellipsis !important;
                 }
 
                 #radmir-hub-ui .rh-progress-area {
-                    margin-top: 18px;
+                    margin-top: 16px !important;
                 }
 
                 #radmir-hub-ui .rh-progress-meta {
-                    display: flex;
-                    justify-content: space-between;
-                    align-items: center;
-                    margin-bottom: 8px;
-                    color: var(--rh-muted);
-                    font-size: 10px;
-                    font-weight: 700;
-                    letter-spacing: .25px;
+                    display: flex !important;
+                    justify-content: space-between !important;
+                    align-items: center !important;
+                    margin-bottom: 7px !important;
+                    color: #9aa2aa !important;
+                    font-size: 10px !important;
+                    font-weight: 700 !important;
                 }
 
                 #radmir-hub-ui .rh-percent {
-                    color: #e6eaed;
-                    font-variant-numeric: tabular-nums;
-                    font-size: 11px;
-                    font-weight: 700;
+                    color: #ffffff !important;
+                    font-size: 11px !important;
+                    font-weight: 700 !important;
                 }
 
                 #radmir-hub-ui .rh-track {
-                    position: relative;
-                    height: 5px;
-                    overflow: hidden;
-                    border-radius: 10px;
-                    background: #2a2f33;
+                    position: relative !important;
+                    height: 5px !important;
+                    border-radius: 10px !important;
+                    background: #2a2f33 !important;
+                    overflow: hidden !important;
                 }
 
                 #radmir-hub-ui .rh-fill {
-                    width: 0;
-                    height: 100%;
-                    border-radius: inherit;
-                    background: var(--rh-accent);
-                    transition: width .3s ease;
-                }
-
-                #radmir-hub-ui .rh-track.is-indeterminate .rh-fill {
-                    position: absolute;
-                    width: 34%;
-                    animation: rh-indeterminate 1.25s ease-in-out infinite;
-                }
-
-                @keyframes rh-indeterminate {
-                    from { transform: translateX(-110%); }
-                    to { transform: translateX(310%); }
+                    width: 0% !important;
+                    height: 100% !important;
+                    background: #f28b32 !important;
+                    transition: width .25s ease !important;
                 }
 
                 #radmir-hub-ui .rh-footer {
-                    display: flex;
-                    justify-content: space-between;
-                    align-items: center;
-                    gap: 12px;
-                    margin-top: 16px;
-                    padding-top: 12px;
-                    border-top: 1px solid var(--rh-line);
+                    display: flex !important;
+                    justify-content: space-between !important;
+                    align-items: center !important;
+                    gap: 12px !important;
+                    margin-top: 15px !important;
+                    padding-top: 11px !important;
+                    border-top: 1px solid #2b3035 !important;
                 }
 
                 #radmir-hub-ui .rh-script-state {
-                    display: flex;
-                    align-items: center;
-                    gap: 7px;
-                    min-width: 0;
-                    color: #b4bcc2;
-                    font-size: 10.5px;
+                    display: flex !important;
+                    align-items: center !important;
+                    gap: 7px !important;
+                    color: #c2c9cf !important;
+                    font-size: 10.5px !important;
+                    min-width: 0 !important;
                 }
 
                 #radmir-hub-ui .rh-script-icon {
-                    display: grid;
-                    width: 16px;
-                    height: 16px;
-                    flex: 0 0 16px;
-                    place-items: center;
-                    border: 1px solid #485057;
-                    border-radius: 50%;
-                    color: #c8cfd4;
-                    font-size: 9px;
-                    font-weight: 800;
+                    width: 16px !important;
+                    height: 16px !important;
+                    flex: 0 0 16px !important;
+                    display: grid !important;
+                    place-items: center !important;
+                    border-radius: 50% !important;
+                    border: 1px solid #485057 !important;
+                    font-size: 9px !important;
+                    font-weight: 800 !important;
+                    color: #d6dce0 !important;
                 }
 
                 #radmir-hub-ui .rh-script-state.is-ok .rh-script-icon {
-                    color: var(--rh-green);
-                    border-color: rgba(85, 197, 138, .65);
+                    color: #55c58a !important;
+                    border-color: #55c58a !important;
                 }
 
                 #radmir-hub-ui .rh-script-state.is-error .rh-script-icon {
-                    color: var(--rh-red);
-                    border-color: rgba(239, 102, 102, .65);
+                    color: #ef6666 !important;
+                    border-color: #ef6666 !important;
                 }
 
                 #radmir-hub-ui .rh-script-text {
-                    overflow: hidden;
-                    text-overflow: ellipsis;
-                    white-space: nowrap;
+                    white-space: nowrap !important;
+                    overflow: hidden !important;
+                    text-overflow: ellipsis !important;
                 }
 
                 #radmir-hub-ui .rh-build-id {
-                    color: #7c858d;
-                    font-size: 10px;
-                    font-variant-numeric: tabular-nums;
-                    white-space: nowrap;
-                }
-
-                @media (max-width: 480px) {
-                    #radmir-hub-ui {
-                        right: 12px;
-                        bottom: 12px;
-                        width: calc(100vw - 24px);
-                    }
+                    color: #8b949c !important;
+                    font-size: 10px !important;
+                    white-space: nowrap !important;
                 }
             `;
             (document.head || document.documentElement).appendChild(style);
@@ -364,15 +303,14 @@
 
         const root = document.createElement('section');
         root.id = 'radmir-hub-ui';
-        root.setAttribute('role', 'status');
-        root.setAttribute('aria-live', 'polite');
 
+        const title = resolveLoaderName();
         root.innerHTML = `
             <header class="rh-top">
                 <div class="rh-brand">
-                    <div class="rh-mark" aria-hidden="true">R</div>
+                    <div class="rh-mark">${(title.charAt(0) || 'R').toUpperCase()}</div>
                     <div class="rh-brand-copy">
-                        <div class="rh-kicker">Build installer</div>
+                        <div class="rh-kicker">${SITE_CONFIG.kicker}</div>
                         <div class="rh-loader-title" id="rh-title"></div>
                     </div>
                 </div>
@@ -385,15 +323,15 @@
 
                 <div class="rh-status-line">
                     <span class="rh-status-dot" id="rh-status-dot"></span>
-                    <span class="rh-status" id="rh-status">Ожидание загрузки</span>
+                    <span class="rh-status" id="rh-status">Загрузка...</span>
                 </div>
 
                 <div class="rh-progress-area">
                     <div class="rh-progress-meta">
                         <span>ЗАГРУЗКА</span>
-                        <span class="rh-percent" id="rh-percent">—</span>
+                        <span class="rh-percent" id="rh-percent">0%</span>
                     </div>
-                    <div class="rh-track" id="rh-track" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+                    <div class="rh-track">
                         <div class="rh-fill" id="rh-fill"></div>
                     </div>
                 </div>
@@ -401,7 +339,7 @@
                 <footer class="rh-footer">
                     <div class="rh-script-state" id="rh-script-state">
                         <span class="rh-script-icon" id="rh-script-icon">JS</span>
-                        <span class="rh-script-text" id="rh-script-text">Скрипт не загружен</span>
+                        <span class="rh-script-text" id="rh-script-text">Загрузка...</span>
                     </div>
                     <span class="rh-build-id" id="rh-build-id"></span>
                 </footer>
@@ -410,15 +348,12 @@
 
         (document.body || document.documentElement).appendChild(root);
 
-        const title = getLoaderTitle();
         ui = {
             root,
-            markEl: root.querySelector('.rh-mark'),
             titleEl: root.querySelector('#rh-title'),
             buildName: root.querySelector('#rh-build-name'),
             status: root.querySelector('#rh-status'),
             statusDot: root.querySelector('#rh-status-dot'),
-            track: root.querySelector('#rh-track'),
             fill: root.querySelector('#rh-fill'),
             percent: root.querySelector('#rh-percent'),
             scriptState: root.querySelector('#rh-script-state'),
@@ -428,9 +363,7 @@
         };
 
         ui.titleEl.textContent = title;
-        ui.markEl.textContent = title.charAt(0).toUpperCase() || 'R';
         root.querySelector('#rh-close').addEventListener('click', hide);
-
         return ui;
     }
 
@@ -447,55 +380,41 @@
 
     function scheduleHide(keepOpen) {
         clearTimeout(hideTimer);
-        if (keepOpen || AUTO_HIDE_MS <= 0) return;
-        hideTimer = setTimeout(hide, AUTO_HIDE_MS);
+        if (keepOpen || SITE_CONFIG.autoHideMs <= 0) return;
+        hideTimer = setTimeout(hide, SITE_CONFIG.autoHideMs);
     }
 
-    function setStatus(message, type = 'info') {
+    function setProgress(pct) {
+        const box = ensureUi();
+        const v = Math.max(0, Math.min(100, Number(pct) || 0));
+        box.fill.style.width = `${v}%`;
+        box.percent.textContent = `${Math.round(v)}%`;
+    }
+
+    function setState(statusText, footerText, mode, pct) {
         const box = ensureUi();
         show();
-        box.status.textContent = String(message ?? '');
+        box.status.textContent = statusText;
+        box.scriptText.textContent = footerText;
+
         box.statusDot.className = 'rh-status-dot';
-
-        if (type === 'ok') box.statusDot.classList.add('is-ok');
-        else if (type === 'err') box.statusDot.classList.add('is-error');
-        else if (type === 'loading' || type === 'info') box.statusDot.classList.add('is-loading');
-    }
-
-    function setScriptState(message, type = 'info') {
-        const box = ensureUi();
-        box.scriptText.textContent = String(message ?? '');
         box.scriptState.className = 'rh-script-state';
-        box.scriptIcon.textContent = type === 'ok' ? '✓' : type === 'err' ? '!' : 'JS';
+        box.scriptIcon.textContent = mode === 'ok' ? '✓' : mode === 'err' ? '!' : 'JS';
 
-        if (type === 'ok') box.scriptState.classList.add('is-ok');
-        else if (type === 'err') box.scriptState.classList.add('is-error');
+        if (mode === 'ok') {
+            box.statusDot.classList.add('is-ok');
+            box.scriptState.classList.add('is-ok');
+        } else if (mode === 'err') {
+            box.statusDot.classList.add('is-error');
+            box.scriptState.classList.add('is-error');
+        }
+
+        if (typeof pct === 'number') setProgress(pct);
     }
 
-    function setProgress(percent) {
+    function loadById(id) {
+        const item = SITE_CONFIG.builds.find((b) => Number(b.id) === Number(id));
         const box = ensureUi();
-        const value = Math.max(0, Math.min(100, Number(percent) || 0));
-
-        box.track.classList.remove('is-indeterminate');
-        box.fill.style.width = `${value}%`;
-        box.percent.textContent = `${Math.round(value)}%`;
-        box.track.setAttribute('aria-valuenow', String(Math.round(value)));
-    }
-
-    function setIndeterminate() {
-        const box = ensureUi();
-        box.track.classList.add('is-indeterminate');
-        box.fill.style.width = '';
-        box.percent.textContent = '…';
-        box.track.removeAttribute('aria-valuenow');
-    }
-
-    function loadById(buildId) {
-        const targetId = Number(buildId);
-        const item = BUILDS.find((build) => Number(build.id) === targetId);
-
-        show();
-        clearTimeout(hideTimer);
 
         if (activeScript) {
             activeScript.onload = null;
@@ -503,52 +422,26 @@
             activeScript.remove();
             activeScript = null;
         }
-
         document.querySelectorAll('script[data-radmir-active-build="1"]').forEach((el) => el.remove());
 
         if (!item) {
-            const box = ensureUi();
-            box.buildName.textContent = getBuildName('Неизвестная сборка');
-            box.buildId.textContent = '';
-            setProgress(0);
-            setStatus('Невозможно подгрузить', 'err');
-            setScriptState('Скрипт не загружен', 'err');
+            box.buildName.textContent = resolveBuildName(null);
+            box.buildId.textContent = `ID ${id}`;
+            setState('Невозможно подгрузить', 'Невозможно подгрузить', 'err', 0);
             scheduleHide(true);
             return;
         }
 
-        const box = ensureUi();
-        box.buildName.textContent = getBuildName(item.name);
+        box.buildName.textContent = resolveBuildName(item);
         box.buildId.textContent = `ID ${item.id}`;
-
-        setProgress(0);
-        setStatus('Загрузка...', 'loading');
-        setScriptState('Скрипт загружается');
-        setIndeterminate();
+        setState('Загрузка...', 'Загрузка...', 'info', 35);
 
         const cleanUrl = typeof item.url === 'string' ? item.url.trim() : '';
-
         if (!cleanUrl) {
             setTimeout(() => {
-                setProgress(100);
-                setStatus('Готово', 'ok');
-                setScriptState('Скрипт загружен', 'ok');
+                setState('Готово', 'Готово', 'ok', 100);
                 scheduleHide(false);
             }, 350);
-            return;
-        }
-
-        let parsedUrl;
-        try {
-            parsedUrl = new URL(cleanUrl, document.baseURI);
-            if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
-                throw new Error('Bad protocol');
-            }
-        } catch (_) {
-            setProgress(0);
-            setStatus('Невозможно подгрузить', 'err');
-            setScriptState('Ошибка загрузки', 'err');
-            scheduleHide(true);
             return;
         }
 
@@ -562,46 +455,25 @@
         script.onload = () => {
             if (activeScript !== script) return;
             activeScript = null;
-            setProgress(100);
-            setStatus('Готово', 'ok');
-            setScriptState('Скрипт загружен', 'ok');
+            setState('Готово', 'Готово', 'ok', 100);
             scheduleHide(false);
         };
 
         script.onerror = () => {
             if (activeScript !== script) return;
             activeScript = null;
-            setProgress(0);
-            setStatus('Невозможно подгрузить', 'err');
-            setScriptState('Ошибка загрузки', 'err');
+            setState('Невозможно подгрузить', 'Невозможно подгрузить', 'err', 0);
             scheduleHide(true);
         };
 
         (document.head || document.documentElement).appendChild(script);
+        setProgress(70);
     }
 
-    window.RadmirBuildHub = {
-        builds: BUILDS,
-        loadById,
-        status: setStatus,
-        setTitle: (name) => {
-            const box = ensureUi();
-            const clean = String(name ?? '').trim() || LOADER_TITLE;
-            box.titleEl.textContent = clean;
-            box.markEl.textContent = clean.charAt(0).toUpperCase() || 'R';
-        },
-        setBuildName: (name) => {
-            ensureUi().buildName.textContent = String(name ?? '');
-        },
-        hide,
-        show
-    };
+    window.RadmirBuildHub = { config: SITE_CONFIG, loadById, show, hide };
 
     const start = () => {
-        const box = ensureUi();
-        const title = getLoaderTitle();
-        box.titleEl.textContent = title;
-        box.markEl.textContent = title.charAt(0).toUpperCase() || 'R';
+        ensureUi();
         loadById(window.RADMIR_SELECTED_BUILD_ID ?? DEFAULT_BUILD_ID);
     };
 
