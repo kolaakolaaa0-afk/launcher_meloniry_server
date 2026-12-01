@@ -4,16 +4,49 @@
     const DEFAULT_BUILD_ID = 1;
     const LOAD_TIMEOUT_MS = 12000;
 
+    // В каждую сборку можно передать массив `urls` (сколько угодно ссылок/файлов)
+    // или одиночную строку `url` — всё поддерживается.
     const SITE_CONFIG = {
         loaderName: 'RADMIR BUILD HUB',
         kicker: 'Build installer',
         autoHideMs: 3500,
         builds: [
-            { id: 1, name: 'MANSORY PACK v1', url: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/shaurma.js' },
-            { id: 2, name: 'Drift / Handling Pack', url: 'https://example.com/build-2.js' },
-            { id: 3, name: 'HUD & Interface Pack', url: 'https://example.com/build-3.js' },
-            { id: 4, name: 'Media / Recording Pack', url: 'https://example.com/build-4.js' },
-            { id: 5, name: 'Performance / Lite Pack', url: 'https://example.com/build-5.js' }
+            {
+                id: 1,
+                name: 'MANSORY PACK v1',
+                urls: [
+                    'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/loader-module-hud-assets.js',
+                    'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.css',
+                    'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.js'
+                ]
+            },
+            {
+                id: 2,
+                name: 'HUD + Assets + Styles',
+                urls: [
+                    'https://example.com/loader-module-hud-assets.js',
+                    'https://example.com/radmir-old-hud.css',
+                    'https://example.com/radmir-old-hud.js'
+                ]
+            },
+            {
+                id: 3,
+                name: 'HUD & Interface Pack',
+                urls: [
+                    'https://example.com/build-3-part1.js',
+                    'https://example.com/build-3-part2.js'
+                ]
+            },
+            {
+                id: 4,
+                name: 'Media / Recording Pack',
+                url: 'https://example.com/build-4.js'
+            },
+            {
+                id: 5,
+                name: 'Performance / Lite Pack',
+                urls: []
+            }
         ]
     };
 
@@ -22,8 +55,9 @@
     let ui = null;
     let hideTimer = null;
     let timeoutTimer = null;
-    let activeScript = null;
+    let activeElement = null;
     let activeErrorHandler = null;
+    let allowedSources = [];
     let loadSeq = 0;
 
     function ensureCharsetAndFont() {
@@ -55,6 +89,25 @@
         const fromAsi = typeof window.RADMIR_BUILD_NAME === 'string' ? window.RADMIR_BUILD_NAME.trim() : '';
         const fromSite = item && typeof item.name === 'string' ? item.name.trim() : '';
         return fromAsi || fromSite || 'Сборка';
+    }
+
+    function normalizeBuildUrls(item) {
+        if (!item) return [];
+        const rawList = [];
+
+        if (Array.isArray(item.urls)) {
+            rawList.push(...item.urls);
+        } else if (typeof item.urls === 'string') {
+            rawList.push(item.urls);
+        }
+
+        if (typeof item.url === 'string' && item.url.trim()) {
+            rawList.push(item.url);
+        }
+
+        return rawList
+            .map((u) => (typeof u === 'string' ? u.trim() : ''))
+            .filter(Boolean);
     }
 
     function ensureUi() {
@@ -426,13 +479,15 @@
             activeErrorHandler = null;
         }
 
-        if (activeScript) {
-            activeScript.onload = null;
-            activeScript.onerror = null;
-            activeScript.remove();
-            activeScript = null;
+        if (activeElement) {
+            activeElement.onload = null;
+            activeElement.onerror = null;
+            activeElement.remove();
+            activeElement = null;
         }
-        document.querySelectorAll('script[data-radmir-active-build="1"]').forEach((el) => el.remove());
+
+        allowedSources = [];
+        document.querySelectorAll('[data-radmir-active-build="1"]').forEach((el) => el.remove());
     }
 
     function completeLoad(customText) {
@@ -442,7 +497,8 @@
             window.removeEventListener('error', activeErrorHandler);
             activeErrorHandler = null;
         }
-        activeScript = null;
+        activeElement = null;
+        allowedSources = [];
         setState(customText || 'Готово', customText || 'Готово', 'ok', 100);
         scheduleHide(false);
     }
@@ -465,6 +521,72 @@
         }
     }
 
+    function withCacheBust(rawUrl) {
+        const sep = rawUrl.includes('?') ? '&' : '?';
+        return `${rawUrl}${sep}t=${Date.now()}`;
+    }
+
+    function loadSingleAsset(rawUrl, index, total, seq, onDone) {
+        const cleanUrl = rawUrl.trim();
+        const isCss = /\.css(\?|#|$)/i.test(cleanUrl);
+        const target = isCss
+            ? (document.head || document.body || document.documentElement)
+            : (document.head || document.body || document.documentElement);
+
+        if (!target) {
+            failLoad('Нет DOM');
+            return;
+        }
+
+        const finalUrl = withCacheBust(cleanUrl);
+        allowedSources.push(cleanUrl, finalUrl);
+
+        const basePct = (index / total) * 100;
+        const stepPct = 100 / total;
+        const shortLabel = total > 1
+            ? `Файл ${index + 1}/${total}: ${cleanUrl.split('/').pop() || cleanUrl}`
+            : 'Загрузка...';
+
+        setState(shortLabel, shortLabel, 'info', Math.min(95, basePct + stepPct * 0.35));
+
+        clearTimeout(timeoutTimer);
+        let settled = false;
+
+        const el = isCss ? document.createElement('link') : document.createElement('script');
+        if (isCss) {
+            el.rel = 'stylesheet';
+            el.href = finalUrl;
+        } else {
+            el.src = finalUrl;
+            el.async = false;
+        }
+        el.dataset.radmirActiveBuild = '1';
+        activeElement = el;
+
+        timeoutTimer = setTimeout(() => {
+            if (settled || seq !== loadSeq) return;
+            settled = true;
+            failLoad(`Таймаут (${index + 1}/${total})`);
+        }, LOAD_TIMEOUT_MS);
+
+        el.onload = () => {
+            if (settled || seq !== loadSeq) return;
+            settled = true;
+            clearTimeout(timeoutTimer);
+            setProgress(Math.min(99, ((index + 1) / total) * 100));
+            onDone();
+        };
+
+        el.onerror = () => {
+            if (settled || seq !== loadSeq) return;
+            settled = true;
+            clearTimeout(timeoutTimer);
+            failLoad(`Ошибка файла ${index + 1}/${total}`);
+        };
+
+        target.appendChild(el);
+    }
+
     function loadById(id) {
         const seq = ++loadSeq;
         clearPending();
@@ -482,65 +604,40 @@
             return;
         }
 
+        const urls = normalizeBuildUrls(item);
+
         if (box) {
             box.buildName.textContent = resolveBuildName(item);
-            box.buildId.textContent = `ID ${item.id}`;
-            setState('Загрузка...', 'Загрузка...', 'info', 35);
+            box.buildId.textContent = urls.length > 1 ? `ID ${item.id} · ${urls.length} шт.` : `ID ${item.id}`;
+            setState('Загрузка...', 'Загрузка...', 'info', urls.length ? 15 : 100);
         }
 
-        const cleanUrl = typeof item.url === 'string' ? item.url.trim() : '';
-        if (!cleanUrl) {
+        if (!urls.length) {
             completeLoad('Готово');
             return;
         }
 
-        const target = document.head || document.body || document.documentElement;
-        if (!target) {
-            failLoad('Нет DOM');
-            return;
-        }
-
-        const sep = cleanUrl.includes('?') ? '&' : '?';
-        const scriptUrl = `${cleanUrl}${sep}t=${Date.now()}`;
-        const script = document.createElement('script');
-        script.src = scriptUrl;
-        script.async = false;
-        script.dataset.radmirActiveBuild = '1';
-        activeScript = script;
-
-        let settled = false;
-
         const onWindowErr = (event) => {
-            if (settled || seq !== loadSeq) return;
+            if (seq !== loadSeq) return;
             const src = event && event.filename ? String(event.filename) : '';
-            if (src && !src.includes('shaurma.js') && !src.includes(cleanUrl)) return;
+            const matchesBuild = allowedSources.some((u) => src.includes(u) || u.includes(src));
+            if (src && !src.includes('shaurma.js') && !matchesBuild) return;
             const errMsg = event && event.message ? event.message : 'Ошибка в скрипте сборки';
-            settled = true;
             failLoad(errMsg);
         };
         activeErrorHandler = onWindowErr;
         window.addEventListener('error', onWindowErr);
 
-        timeoutTimer = setTimeout(() => {
-            if (settled || seq !== loadSeq) return;
-            settled = true;
-            failLoad('Таймаут загрузки');
-        }, LOAD_TIMEOUT_MS);
-
-        script.onload = () => {
-            if (settled || seq !== loadSeq) return;
-            settled = true;
-            completeLoad('Готово');
+        const next = (idx) => {
+            if (seq !== loadSeq) return;
+            if (idx >= urls.length) {
+                completeLoad('Готово');
+                return;
+            }
+            loadSingleAsset(urls[idx], idx, urls.length, seq, () => next(idx + 1));
         };
 
-        script.onerror = () => {
-            if (settled || seq !== loadSeq) return;
-            settled = true;
-            failLoad('Ошибка сети/скрипта');
-        };
-
-        target.appendChild(script);
-        setProgress(70);
+        next(0);
     }
 
     window.RadmirBuildHub = {
