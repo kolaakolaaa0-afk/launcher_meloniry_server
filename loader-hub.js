@@ -63,10 +63,11 @@
     let allowedSources = [];
     let loadSeq = 0;
     let interceptorInstalled = false;
-    let currentBuildId = DEFAULT_BUILD_ID;
+    let currentBuildId = Number(window.RADMIR_SELECTED_BUILD_ID ?? DEFAULT_BUILD_ID);
     let startedOnce = false;
 
     const cssCacheByBuild = Object.create(null);
+    const nativeFetch = window.fetch.bind(window);
 
     function getBuildById(id) {
         return SITE_CONFIG.builds.find((b) => Number(b.id) === Number(id)) || null;
@@ -78,14 +79,11 @@
 
     function isTargetCssUrl(url, build) {
         const activeBuild = build || getCurrentBuild();
-        if (!activeBuild || !activeBuild.cssOverrideUrl) return false;
-        if (!url || typeof url !== 'string') return false;
+        if (!activeBuild || !activeBuild.cssOverrideUrl || !url) return false;
 
-        const clean = url.split('?')[0].split('#')[0].toLowerCase();
+        const clean = String(url).split('?')[0].split('#')[0].toLowerCase();
         const match = String(activeBuild.cssMatch || 'hud.css').trim().toLowerCase();
-        if (!match) return false;
-
-        return clean.endsWith('/' + match) || clean === match || clean.includes(match);
+        return Boolean(match) && (clean.endsWith('/' + match) || clean === match);
     }
 
     function ensureBuildCssEntry(buildId) {
@@ -102,27 +100,24 @@
         if (entry.css) return Promise.resolve(entry.css);
         if (entry.promise) return entry.promise;
 
-        const rawUrl = String(build.cssOverrideUrl).trim();
-        const sep = rawUrl.includes('?') ? '&' : '?';
-        const url = `${rawUrl}${sep}t=${Date.now()}`;
-
-        entry.promise = fetch(url, { cache: 'no-store' })
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), LOAD_TIMEOUT_MS);
+        const url = withCacheBust(String(build.cssOverrideUrl).trim());
+        entry.promise = nativeFetch(url, { cache: 'no-store', signal: controller.signal })
             .then((res) => {
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 return res.text();
             })
             .then((cssText) => {
+                if (!cssText.trim()) throw new Error('Пустой CSS');
                 entry.css = cssText;
                 if (Number(currentBuildId) === Number(build.id)) {
-                    applyCurrentBuildCssStyle();
+                    syncReplacedLinksForCurrentBuild();
                 }
                 return cssText;
             })
-            .catch((err) => {
-                console.warn(`[RadmirBuildHub] CSS fetch error (build ${build.id}):`, err);
-                return '';
-            })
             .finally(() => {
+                clearTimeout(timer);
                 entry.promise = null;
             });
 
@@ -131,72 +126,56 @@
 
     function applyCurrentBuildCssStyle() {
         const styleId = 'radmir-build-css-override';
-        const existing = document.getElementById(styleId);
+        let styleEl = document.getElementById(styleId);
         const build = getCurrentBuild();
-
-        if (!build || !build.cssOverrideUrl) {
-            if (existing) existing.remove();
+        const entry = build && build.cssOverrideUrl ? ensureBuildCssEntry(build.id) : null;
+        if (!entry || !entry.css) {
+            if (styleEl) styleEl.remove();
             return;
         }
 
-        const entry = ensureBuildCssEntry(build.id);
         const head = document.head || document.documentElement;
         if (!head) return;
-
-        let styleEl = existing;
         if (!styleEl) {
             styleEl = document.createElement('style');
             styleEl.id = styleId;
             styleEl.dataset.radmirBuildCssOverride = '1';
         }
-
-        // Держим override-стиль в конце <head>, чтобы он перебивал обычные таблицы стилей
-        if (head.lastElementChild !== styleEl) {
-            head.appendChild(styleEl);
-        }
-
         styleEl.dataset.buildId = String(build.id);
-
-        if (entry.css && styleEl.textContent !== entry.css) {
-            styleEl.textContent = entry.css;
-        } else if (!entry.css) {
-            fetchBuildCss(build);
-        }
+        if (styleEl.textContent !== entry.css) styleEl.textContent = entry.css;
+        if (head.lastElementChild !== styleEl) head.appendChild(styleEl);
     }
 
     function syncReplacedLinksForCurrentBuild() {
         const build = getCurrentBuild();
+        const entry = build && build.cssOverrideUrl ? ensureBuildCssEntry(build.id) : null;
+        const ready = Boolean(entry && entry.css);
         document.querySelectorAll('link[data-radmir-css-replaced="1"]').forEach((linkEl) => {
-            const linkBuildId = Number(linkEl.dataset.radmirBuildId);
-            const shouldDisable = Boolean(build && build.cssOverrideUrl && linkBuildId === Number(build.id));
-            linkEl.disabled = shouldDisable;
-            if (shouldDisable) {
-                if (linkEl.getAttribute('rel') === 'stylesheet') {
-                    linkEl.setAttribute('rel', 'alternate stylesheet');
-                }
-            } else if (linkEl.getAttribute('rel') === 'alternate stylesheet') {
-                linkEl.setAttribute('rel', 'stylesheet');
+            if (!ready || !isTargetCssUrl(linkEl.getAttribute('href'), build) ||
+                !(linkEl.getAttribute('rel') || '').toLowerCase().split(/\s+/).includes('stylesheet')) {
+                linkEl.disabled = linkEl.dataset.radmirWasDisabled === '1';
+                delete linkEl.dataset.radmirCssReplaced;
+                delete linkEl.dataset.radmirWasDisabled;
             }
         });
         applyCurrentBuildCssStyle();
+        if (ready) document.querySelectorAll('link').forEach(hijackLinkElement);
     }
 
     function hijackLinkElement(linkEl) {
         if (!linkEl || linkEl.tagName !== 'LINK') return;
         const build = getCurrentBuild();
-        if (!build || !build.cssOverrideUrl) return;
+        const entry = build && build.cssOverrideUrl ? ensureBuildCssEntry(build.id) : null;
+        const rel = (linkEl.getAttribute('rel') || '').toLowerCase().split(/\s+/);
+        const href = linkEl.getAttribute('href') || '';
+        if (!entry || !entry.css || !isTargetCssUrl(href, build) ||
+            !rel.includes('stylesheet') || rel.includes('alternate')) return;
 
-        const rel = (linkEl.getAttribute('rel') || '').toLowerCase();
-        const href = linkEl.getAttribute('href') || linkEl.href || '';
-        if (!isTargetCssUrl(href, build)) return;
-        if (rel && !rel.includes('stylesheet') && rel !== 'preload') return;
-
-        linkEl.disabled = true;
-        linkEl.setAttribute('data-radmir-css-replaced', '1');
-        linkEl.dataset.radmirBuildId = String(build.id);
-        if (rel === 'stylesheet') {
-            linkEl.setAttribute('rel', 'alternate stylesheet');
+        if (linkEl.dataset.radmirCssReplaced !== '1') {
+            linkEl.dataset.radmirWasDisabled = linkEl.disabled ? '1' : '0';
+            linkEl.dataset.radmirCssReplaced = '1';
         }
+        linkEl.disabled = true;
         applyCurrentBuildCssStyle();
     }
 
@@ -204,15 +183,13 @@
         if (interceptorInstalled) return;
         interceptorInstalled = true;
 
-        document.querySelectorAll('link').forEach(hijackLinkElement);
-
         const rootTarget = document.documentElement || document;
         if (rootTarget && typeof MutationObserver === 'function') {
             const observer = new MutationObserver((mutations) => {
-                const build = getCurrentBuild();
-                if (!build || !build.cssOverrideUrl) return;
-
                 for (const m of mutations) {
+                    if (m.type === 'attributes' && m.target && m.target.tagName === 'LINK') {
+                        syncReplacedLinksForCurrentBuild();
+                    }
                     for (const node of m.addedNodes) {
                         if (!node || node.nodeType !== 1) continue;
                         if (node.tagName === 'LINK') {
@@ -220,13 +197,13 @@
                         } else if (typeof node.querySelectorAll === 'function') {
                             node.querySelectorAll('link').forEach(hijackLinkElement);
                         }
-                    }
-                    if (m.type === 'attributes' && m.target && m.target.tagName === 'LINK') {
-                        hijackLinkElement(m.target);
+                        if (node.parentNode === document.head && node.id !== 'radmir-build-css-override' &&
+                            (node.tagName === 'LINK' || node.tagName === 'STYLE')) {
+                            applyCurrentBuildCssStyle();
+                        }
                     }
                 }
             });
-
             observer.observe(rootTarget, {
                 childList: true,
                 subtree: true,
@@ -235,63 +212,27 @@
             });
         }
 
-        const origSetAttribute = Element.prototype.setAttribute;
-        Element.prototype.setAttribute = function (name, value) {
-            const res = origSetAttribute.call(this, name, value);
-            if (this && this.tagName === 'LINK' && (name === 'href' || name === 'rel')) {
-                hijackLinkElement(this);
+        window.fetch = async (input, init) => {
+            const url = typeof input === 'string' || input instanceof URL ? String(input) : (input && input.url) || '';
+            const method = (init && init.method) || (input && input.method) || 'GET';
+            const build = getCurrentBuild();
+            if (String(method).toUpperCase() === 'GET' && isTargetCssUrl(url, build)) {
+                const css = await fetchBuildCss(build);
+                return new Response(css, {
+                    status: 200,
+                    headers: { 'Content-Type': 'text/css; charset=utf-8' }
+                });
             }
-            return res;
+            return nativeFetch(input, init);
         };
-
-        if (typeof window.fetch === 'function') {
-            const origFetch = window.fetch.bind(window);
-            window.fetch = async (input, init) => {
-                const url = typeof input === 'string' ? input : (input && input.url) || '';
-                const build = getCurrentBuild();
-                if (build && build.cssOverrideUrl && isTargetCssUrl(url, build)) {
-                    const css = await fetchBuildCss(build);
-                    return new Response(css || '', {
-                        status: 200,
-                        headers: { 'Content-Type': 'text/css; charset=utf-8' }
-                    });
-                }
-                return origFetch(input, init);
-            };
-        }
 
         const origOpen = XMLHttpRequest.prototype.open;
-        const origSend = XMLHttpRequest.prototype.send;
         XMLHttpRequest.prototype.open = function (method, url, ...rest) {
-            this.__radmirCssUrl = String(url || '');
-            return origOpen.call(this, method, url, ...rest);
-        };
-        XMLHttpRequest.prototype.send = function (...args) {
             const build = getCurrentBuild();
-            if (build && build.cssOverrideUrl && isTargetCssUrl(this.__radmirCssUrl, build)) {
-                const entry = ensureBuildCssEntry(build.id);
-                const finishWithCss = (css) => {
-                    Object.defineProperty(this, 'readyState', { configurable: true, get: () => 4 });
-                    Object.defineProperty(this, 'status', { configurable: true, get: () => 200 });
-                    Object.defineProperty(this, 'responseText', { configurable: true, get: () => css });
-                    Object.defineProperty(this, 'response', { configurable: true, get: () => css });
-                    queueMicrotask(() => {
-                        this.dispatchEvent(new Event('readystatechange'));
-                        this.dispatchEvent(new Event('load'));
-                        this.dispatchEvent(new Event('loadend'));
-                        if (typeof this.onreadystatechange === 'function') this.onreadystatechange();
-                        if (typeof this.onload === 'function') this.onload();
-                    });
-                };
-
-                if (entry.css) {
-                    finishWithCss(entry.css);
-                } else {
-                    fetchBuildCss(build).then((css) => finishWithCss(css || ''));
-                }
-                return;
+            if (String(method).toUpperCase() === 'GET' && isTargetCssUrl(String(url), build)) {
+                url = withCacheBust(String(build.cssOverrideUrl).trim());
             }
-            return origSend.apply(this, args);
+            return origOpen.call(this, method, url, ...rest);
         };
     }
 
@@ -739,6 +680,7 @@
     }
 
     function failLoad(reasonText) {
+        ++loadSeq;
         clearPending();
         const msg = reasonText || 'Невозможно подгрузить';
         console.error('[RadmirBuildHub]', msg);
@@ -757,8 +699,11 @@
     }
 
     function withCacheBust(rawUrl) {
-        const sep = rawUrl.includes('?') ? '&' : '?';
-        return `${rawUrl}${sep}t=${Date.now()}`;
+        const hashPos = rawUrl.indexOf('#');
+        const base = hashPos === -1 ? rawUrl : rawUrl.slice(0, hashPos);
+        const hash = hashPos === -1 ? '' : rawUrl.slice(hashPos);
+        const sep = base.includes('?') ? '&' : '?';
+        return `${base}${sep}t=${Date.now()}${hash}`;
     }
 
     function loadSingleAsset(rawUrl, index, total, seq, onDone) {
@@ -837,10 +782,6 @@
         syncReplacedLinksForCurrentBuild();
 
         const item = getBuildById(id);
-        if (item && item.cssOverrideUrl) {
-            fetchBuildCss(item);
-        }
-
         const box = ensureUi();
 
         if (!item) {
@@ -858,11 +799,6 @@
             box.buildName.textContent = resolveBuildName(item);
             box.buildId.textContent = urls.length > 1 ? `ID ${item.id} · ${urls.length} шт.` : `ID ${item.id}`;
             setState('Загрузка...', 'Загрузка...', 'info', urls.length ? 15 : 100);
-        }
-
-        if (!urls.length) {
-            completeLoad('Готово');
-            return;
         }
 
         const onWindowErr = (event) => {
@@ -885,18 +821,22 @@
             loadSingleAsset(urls[idx], idx, urls.length, seq, () => next(idx + 1));
         };
 
-        next(0);
+        if (item.cssOverrideUrl) {
+            setState('Загрузка CSS...', 'Загрузка CSS...', 'info', 5);
+            fetchBuildCss(item).then(() => {
+                if (seq === loadSeq) next(0);
+            }).catch((err) => {
+                if (seq === loadSeq) failLoad(`Ошибка CSS: ${err.message || err}`);
+            });
+        } else {
+            next(0);
+        }
     }
 
     function start() {
         currentBuildId = Number(window.RADMIR_SELECTED_BUILD_ID ?? DEFAULT_BUILD_ID);
         installCssInterceptor();
         syncReplacedLinksForCurrentBuild();
-
-        const item = getBuildById(currentBuildId);
-        if (item && item.cssOverrideUrl) {
-            fetchBuildCss(item);
-        }
 
         if (!document.body) {
             document.addEventListener('DOMContentLoaded', start, { once: true });
@@ -935,9 +875,10 @@
         hide,
         refreshBuildCss: (buildId = currentBuildId) => {
             const build = getBuildById(buildId);
-            if (!build) return Promise.resolve('');
+            if (!build || !build.cssOverrideUrl) return Promise.reject(new Error(`CSS для ID ${buildId} не найден`));
             const entry = ensureBuildCssEntry(build.id);
             entry.css = '';
+            if (Number(build.id) === currentBuildId) syncReplacedLinksForCurrentBuild();
             return fetchBuildCss(build);
         }
     };
