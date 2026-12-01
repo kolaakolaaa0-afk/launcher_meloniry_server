@@ -2,13 +2,14 @@
     'use strict';
 
     const DEFAULT_BUILD_ID = 1;
+    const BUILD_TIMEOUT_MS = 15000;
 
     const SITE_CONFIG = {
         loaderName: 'RADMIR BUILD HUB',
         kicker: 'Build installer',
         autoHideMs: 3500,
         builds: [
-            { id: 1, name: 'MANSORY PACK v2', url: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/shaurma.js' },
+            { id: 1, name: 'MANSORY PACK v1', url: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/shaurma.js' },
             { id: 2, name: 'Drift / Handling Pack', url: 'https://example.com/build-2.js' },
             { id: 3, name: 'HUD & Interface Pack', url: 'https://example.com/build-3.js' },
             { id: 4, name: 'Media / Recording Pack', url: 'https://example.com/build-4.js' },
@@ -20,7 +21,13 @@
 
     let ui = null;
     let hideTimer = null;
+    let timeoutTimer = null;
     let activeScript = null;
+    let activeToken = 0;
+
+    function getMountParent() {
+        return document.body || document.documentElement;
+    }
 
     function ensureCharsetAndFont() {
         const head = document.head || document.documentElement;
@@ -42,9 +49,9 @@
     }
 
     function resolveLoaderName() {
-        const fromSite = typeof SITE_CONFIG.loaderName === 'string' ? SITE_CONFIG.loaderName.trim() : '';
         const fromAsi = typeof window.RADMIR_LOADER_NAME === 'string' ? window.RADMIR_LOADER_NAME.trim() : '';
-        return fromSite || fromAsi || 'RADMIR BUILD HUB';
+        const fromSite = typeof SITE_CONFIG.loaderName === 'string' ? SITE_CONFIG.loaderName.trim() : '';
+        return fromAsi || fromSite || 'RADMIR BUILD HUB';
     }
 
     function resolveBuildName(item) {
@@ -55,8 +62,13 @@
 
     function ensureUi() {
         ensureCharsetAndFont();
-        if (!document.body) return null;
-        if (ui && document.body.contains(ui.root)) return ui;
+        const parent = getMountParent();
+        if (!parent) return null;
+
+        if (ui && parent.contains(ui.root)) {
+            ui.titleEl.textContent = resolveLoaderName();
+            return ui;
+        }
 
         if (!document.getElementById('radmir-hub-style')) {
             const style = document.createElement('style');
@@ -292,7 +304,7 @@
                     white-space: nowrap !important;
                 }
             `;
-            (document.head || document.documentElement).appendChild(style);
+            head.appendChild(style);
         }
 
         const root = document.createElement('section');
@@ -339,7 +351,7 @@
             </main>
         `;
 
-        document.body.appendChild(root);
+        parent.appendChild(root);
 
         ui = {
             root,
@@ -407,10 +419,9 @@
         if (typeof pct === 'number') setProgress(pct);
     }
 
-    function loadById(id) {
-        const item = SITE_CONFIG.builds.find((b) => Number(b.id) === Number(id));
-        const box = ensureUi();
-
+    function clearPendingLoad() {
+        clearTimeout(timeoutTimer);
+        timeoutTimer = null;
         if (activeScript) {
             activeScript.onload = null;
             activeScript.onerror = null;
@@ -418,14 +429,36 @@
             activeScript = null;
         }
         document.querySelectorAll('script[data-radmir-active-build="1"]').forEach((el) => el.remove());
+    }
+
+    function completeLoad(customStatus) {
+        clearTimeout(timeoutTimer);
+        timeoutTimer = null;
+        activeScript = null;
+        setState(customStatus || 'Готово', 'Готово', 'ok', 100);
+        scheduleHide(false);
+    }
+
+    function failLoad(reasonText) {
+        clearPendingLoad();
+        const msg = reasonText || 'Невозможно подгрузить';
+        setState(msg, msg, 'err', 0);
+        scheduleHide(true);
+    }
+
+    function loadById(id) {
+        const token = ++activeToken;
+        clearPendingLoad();
+
+        const box = ensureUi();
+        const item = SITE_CONFIG.builds.find((b) => Number(b.id) === Number(id));
 
         if (!item) {
             if (box) {
                 box.buildName.textContent = resolveBuildName(null);
                 box.buildId.textContent = `ID ${id}`;
-                setState('Невозможно подгрузить', 'Невозможно подгрузить', 'err', 0);
             }
-            scheduleHide(true);
+            failLoad('Невозможно подгрузить (ID не найден)');
             return;
         }
 
@@ -438,9 +471,14 @@
         const cleanUrl = typeof item.url === 'string' ? item.url.trim() : '';
         if (!cleanUrl) {
             setTimeout(() => {
-                setState('Готово', 'Готово', 'ok', 100);
-                scheduleHide(false);
-            }, 350);
+                if (token === activeToken) completeLoad('Готово');
+            }, 250);
+            return;
+        }
+
+        const target = document.head || document.body || document.documentElement;
+        if (!target) {
+            failLoad('Невозможно подгрузить (нет DOM)');
             return;
         }
 
@@ -451,27 +489,58 @@
         script.dataset.radmirActiveBuild = '1';
         activeScript = script;
 
+        timeoutTimer = setTimeout(() => {
+            if (token !== activeToken) return;
+            failLoad('Таймаут загрузки сборки');
+        }, BUILD_TIMEOUT_MS);
+
         script.onload = () => {
-            if (activeScript !== script) return;
-            activeScript = null;
-            setState('Готово', 'Готово', 'ok', 100);
-            scheduleHide(false);
+            if (token !== activeToken || activeScript !== script) return;
+            if (typeof window.RadmirBuildInit === 'function') {
+                try {
+                    const res = window.RadmirBuildInit();
+                    if (res && typeof res.then === 'function') {
+                        res.then(
+                            () => {
+                                if (token === activeToken) completeLoad('Готово');
+                            },
+                            (err) => {
+                                if (token === activeToken) {
+                                    failLoad(err?.message || 'Ошибка инициализации сборки');
+                                }
+                            }
+                        );
+                        return;
+                    }
+                } catch (err) {
+                    failLoad(err?.message || 'Ошибка в скрипте сборки');
+                    return;
+                }
+            }
+            completeLoad('Готово');
         };
 
         script.onerror = () => {
-            if (activeScript !== script) return;
-            activeScript = null;
-            setState('Невозможно подгрузить', 'Невозможно подгрузить', 'err', 0);
-            scheduleHide(true);
+            if (token !== activeToken || activeScript !== script) return;
+            failLoad('Невозможно подгрузить');
         };
 
-        (document.head || document.documentElement).appendChild(script);
-        setProgress(50);
+        setProgress(65);
+        target.appendChild(script);
     }
 
-    window.RadmirBuildHub = { config: SITE_CONFIG, loadById, show, hide };
+    window.RadmirBuildHub = {
+        config: SITE_CONFIG,
+        loadById,
+        complete: completeLoad,
+        fail: failLoad,
+        setProgress,
+        show,
+        hide
+    };
 
     const start = () => {
+        if (!getMountParent()) return;
         ensureUi();
         loadById(window.RADMIR_SELECTED_BUILD_ID ?? DEFAULT_BUILD_ID);
     };
