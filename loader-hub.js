@@ -1,4 +1,8 @@
+    (() => {
     'use strict';
+
+    if (window.__radmirBuildHubLoaded) return;
+    window.__radmirBuildHubLoaded = true;
 
     const DEFAULT_BUILD_ID = 1;
     const LOAD_TIMEOUT_MS = 12000;
@@ -12,6 +16,7 @@
                 id: 1,
                 name: 'MANSORY PACK v1',
                 cssMatch: 'hud.css',
+                preserveOriginalCss: true,
                 cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.css',
                 urls: [
                     'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/loader-module-hud-assets.js',
@@ -148,7 +153,7 @@
     function syncReplacedLinksForCurrentBuild() {
         const build = getCurrentBuild();
         const entry = build && build.cssOverrideUrl ? ensureBuildCssEntry(build.id) : null;
-        const ready = Boolean(entry && entry.css);
+        const ready = Boolean(entry && entry.css && !build.preserveOriginalCss);
         document.querySelectorAll('link[data-radmir-css-replaced="1"]').forEach((linkEl) => {
             if (!ready || !isTargetCssUrl(linkEl.getAttribute('href'), build) ||
                 !(linkEl.getAttribute('rel') || '').toLowerCase().split(/\s+/).includes('stylesheet')) {
@@ -167,7 +172,7 @@
         const entry = build && build.cssOverrideUrl ? ensureBuildCssEntry(build.id) : null;
         const rel = (linkEl.getAttribute('rel') || '').toLowerCase().split(/\s+/);
         const href = linkEl.getAttribute('href') || '';
-        if (!entry || !entry.css || !isTargetCssUrl(href, build) ||
+        if (!entry || !entry.css || build.preserveOriginalCss || !isTargetCssUrl(href, build) ||
             !rel.includes('stylesheet') || rel.includes('alternate')) return;
 
         if (linkEl.dataset.radmirCssReplaced !== '1') {
@@ -215,7 +220,7 @@
             const url = typeof input === 'string' || input instanceof URL ? String(input) : (input && input.url) || '';
             const method = (init && init.method) || (input && input.method) || 'GET';
             const build = getCurrentBuild();
-            if (String(method).toUpperCase() === 'GET' && isTargetCssUrl(url, build)) {
+            if (build && !build.preserveOriginalCss && String(method).toUpperCase() === 'GET' && isTargetCssUrl(url, build)) {
                 const css = await fetchBuildCss(build);
                 return new Response(css, {
                     status: 200,
@@ -228,7 +233,7 @@
         const origOpen = XMLHttpRequest.prototype.open;
         XMLHttpRequest.prototype.open = function (method, url, ...rest) {
             const build = getCurrentBuild();
-            if (String(method).toUpperCase() === 'GET' && isTargetCssUrl(String(url), build)) {
+            if (build && !build.preserveOriginalCss && String(method).toUpperCase() === 'GET' && isTargetCssUrl(String(url), build)) {
                 url = withCacheBust(String(build.cssOverrideUrl).trim());
             }
             return origOpen.call(this, method, url, ...rest);
@@ -688,6 +693,9 @@
     }
 
     function resetBuildGuards() {
+        if (window.radmirOldHud && typeof window.radmirOldHud.dispose === 'function') {
+            window.radmirOldHud.dispose();
+        }
         try {
             delete window.__radmirOldHudLoaded;
             delete window.__shaurmaHudOverrideActive;
