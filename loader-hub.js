@@ -4,8 +4,7 @@
     const DEFAULT_BUILD_ID = 1;
     const LOAD_TIMEOUT_MS = 12000;
 
-    // В каждую сборку можно передать массив `urls` (сколько угодно ссылок/файлов)
-    // или одиночную строку `url` — всё поддерживается.
+    // У КАЖДОЙ СБОРКИ свои ссылки на JS/CSS (`urls` / `url`) и свой перехват CSS (`cssMatch` + `cssOverrideUrl`)
     const SITE_CONFIG = {
         loaderName: 'RADMIR BUILD HUB',
         kicker: 'Build installer',
@@ -14,38 +13,50 @@
             {
                 id: 1,
                 name: 'MANSORY PACK v1',
+                cssMatch: 'hud.css',
+                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.css',
                 urls: [
                     'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/loader-module-hud-assets.js',
-                    'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.css',
                     'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.js'
                 ]
             },
             {
                 id: 2,
-                name: 'HUD + Assets + Styles',
+                name: 'Drift / Handling Pack',
+                cssMatch: 'hud.css',
+                cssOverrideUrl: 'https://example.com/build-2/hud.css',
                 urls: [
-                    'https://example.com/loader-module-hud-assets.js',
-                    'https://example.com/radmir-old-hud.css',
-                    'https://example.com/radmir-old-hud.js'
+                    'https://example.com/build-2/loader-module-hud-assets.js',
+                    'https://example.com/build-2/radmir-old-hud.js'
                 ]
             },
             {
                 id: 3,
                 name: 'HUD & Interface Pack',
+                cssMatch: 'hud.css',
+                cssOverrideUrl: 'https://example.com/build-3/hud.css',
                 urls: [
-                    'https://example.com/build-3-part1.js',
-                    'https://example.com/build-3-part2.js'
+                    'https://example.com/build-3/script1.js',
+                    'https://example.com/build-3/script2.js'
                 ]
             },
             {
                 id: 4,
                 name: 'Media / Recording Pack',
-                url: 'https://example.com/build-4.js'
+                cssMatch: 'hud.css',
+                cssOverrideUrl: 'https://example.com/build-4/hud.css',
+                urls: [
+                    'https://example.com/build-4/media.js'
+                ]
             },
             {
                 id: 5,
                 name: 'Performance / Lite Pack',
-                urls: []
+                cssMatch: 'hud.css',
+                cssOverrideUrl: 'https://example.com/build-5/hud.css',
+                urls: [
+                    'https://example.com/build-5/lite.js'
+                ]
             }
         ]
     };
@@ -59,6 +70,231 @@
     let activeErrorHandler = null;
     let allowedSources = [];
     let loadSeq = 0;
+    let interceptorInstalled = false;
+    let currentBuildId = DEFAULT_BUILD_ID;
+
+    // Кэш CSS по ID сборки: { [buildId]: { css: string, promise: Promise<string>|null } }
+    const cssCacheByBuild = Object.create(null);
+
+    function getBuildById(id) {
+        return SITE_CONFIG.builds.find((b) => Number(b.id) === Number(id)) || null;
+    }
+
+    function getCurrentBuild() {
+        return getBuildById(currentBuildId);
+    }
+
+    function isTargetCssUrl(url, build) {
+        const activeBuild = build || getCurrentBuild();
+        if (!activeBuild || !activeBuild.cssOverrideUrl) return false;
+        if (!url || typeof url !== 'string') return false;
+
+        const clean = url.split('?')[0].split('#')[0].toLowerCase();
+        const match = String(activeBuild.cssMatch || 'hud.css').trim().toLowerCase();
+        if (!match) return false;
+
+        return clean.endsWith('/' + match) || clean === match || clean.includes(match);
+    }
+
+    function ensureBuildCssEntry(buildId) {
+        const key = String(Number(buildId));
+        if (!cssCacheByBuild[key]) {
+            cssCacheByBuild[key] = { css: '', promise: null };
+        }
+        return cssCacheByBuild[key];
+    }
+
+    function fetchBuildCss(build) {
+        if (!build || !build.cssOverrideUrl) return Promise.resolve('');
+        const entry = ensureBuildCssEntry(build.id);
+        if (entry.css) return Promise.resolve(entry.css);
+        if (entry.promise) return entry.promise;
+
+        const rawUrl = String(build.cssOverrideUrl).trim();
+        const sep = rawUrl.includes('?') ? '&' : '?';
+        const url = `${rawUrl}${sep}t=${Date.now()}`;
+
+        entry.promise = fetch(url, { cache: 'no-store' })
+            .then((res) => {
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return res.text();
+            })
+            .then((cssText) => {
+                entry.css = cssText;
+                if (Number(currentBuildId) === Number(build.id)) {
+                    applyCurrentBuildCssStyle();
+                }
+                return cssText;
+            })
+            .catch((err) => {
+                console.warn(`[RadmirBuildHub] Не удалось загрузить CSS для сборки ${build.id}:`, err);
+                return '';
+            })
+            .finally(() => {
+                entry.promise = null;
+            });
+
+        return entry.promise;
+    }
+
+    function applyCurrentBuildCssStyle() {
+        const styleId = 'radmir-build-css-override';
+        const existing = document.getElementById(styleId);
+        const build = getCurrentBuild();
+
+        if (!build || !build.cssOverrideUrl) {
+            if (existing) existing.remove();
+            return;
+        }
+
+        const entry = ensureBuildCssEntry(build.id);
+        const head = document.head || document.documentElement;
+        if (!head) return;
+
+        let styleEl = existing;
+        if (!styleEl) {
+            styleEl = document.createElement('style');
+            styleEl.id = styleId;
+            styleEl.dataset.radmirBuildCssOverride = '1';
+            head.appendChild(styleEl);
+        }
+
+        styleEl.dataset.buildId = String(build.id);
+
+        if (entry.css && styleEl.textContent !== entry.css) {
+            styleEl.textContent = entry.css;
+        } else if (!entry.css) {
+            fetchBuildCss(build);
+        }
+    }
+
+    function syncReplacedLinksForCurrentBuild() {
+        const build = getCurrentBuild();
+        document.querySelectorAll('link[data-radmir-css-replaced="1"]').forEach((linkEl) => {
+            const linkBuildId = Number(linkEl.dataset.radmirBuildId);
+            const shouldDisable = Boolean(build && build.cssOverrideUrl && linkBuildId === Number(build.id));
+            linkEl.disabled = shouldDisable;
+            if (shouldDisable) {
+                if (linkEl.getAttribute('rel') === 'stylesheet') {
+                    linkEl.setAttribute('rel', 'alternate stylesheet');
+                }
+            } else if (linkEl.getAttribute('rel') === 'alternate stylesheet') {
+                linkEl.setAttribute('rel', 'stylesheet');
+            }
+        });
+        applyCurrentBuildCssStyle();
+    }
+
+    function hijackLinkElement(linkEl) {
+        if (!linkEl || linkEl.tagName !== 'LINK') return;
+        const build = getCurrentBuild();
+        if (!build || !build.cssOverrideUrl) return;
+
+        const rel = (linkEl.getAttribute('rel') || '').toLowerCase();
+        const href = linkEl.getAttribute('href') || linkEl.href || '';
+        if (!isTargetCssUrl(href, build)) return;
+        if (rel && !rel.includes('stylesheet') && rel !== 'preload') return;
+
+        linkEl.disabled = true;
+        linkEl.setAttribute('data-radmir-css-replaced', '1');
+        linkEl.dataset.radmirBuildId = String(build.id);
+        if (rel === 'stylesheet') {
+            linkEl.setAttribute('rel', 'alternate stylesheet');
+        }
+        applyCurrentBuildCssStyle();
+    }
+
+    function installCssInterceptor() {
+        if (interceptorInstalled) return;
+        interceptorInstalled = true;
+
+        document.querySelectorAll('link').forEach(hijackLinkElement);
+
+        const observer = new MutationObserver((mutations) => {
+            const build = getCurrentBuild();
+            if (!build || !build.cssOverrideUrl) return;
+
+            for (const m of mutations) {
+                for (const node of m.addedNodes) {
+                    if (!node || node.nodeType !== 1) continue;
+                    if (node.tagName === 'LINK') {
+                        hijackLinkElement(node);
+                    } else if (typeof node.querySelectorAll === 'function') {
+                        node.querySelectorAll('link').forEach(hijackLinkElement);
+                    }
+                }
+                if (m.type === 'attributes' && m.target && m.target.tagName === 'LINK') {
+                    hijackLinkElement(m.target);
+                }
+            }
+        });
+
+        observer.observe(document.documentElement || document, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['href', 'rel']
+        });
+
+        const origSetAttribute = Element.prototype.setAttribute;
+        Element.prototype.setAttribute = function (name, value) {
+            const res = origSetAttribute.call(this, name, value);
+            if (this && this.tagName === 'LINK' && (name === 'href' || name === 'rel')) {
+                hijackLinkElement(this);
+            }
+            return res;
+        };
+
+        if (typeof window.fetch === 'function') {
+            const origFetch = window.fetch.bind(window);
+            window.fetch = async (input, init) => {
+                const url = typeof input === 'string' ? input : (input && input.url) || '';
+                const build = getCurrentBuild();
+                if (build && build.cssOverrideUrl && isTargetCssUrl(url, build)) {
+                    const css = await fetchBuildCss(build);
+                    return new Response(css || '', {
+                        status: 200,
+                        headers: { 'Content-Type': 'text/css; charset=utf-8' }
+                    });
+                }
+                return origFetch(input, init);
+            };
+        }
+
+        const origOpen = XMLHttpRequest.prototype.open;
+        const origSend = XMLHttpRequest.prototype.send;
+        XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+            this.__radmirCssUrl = String(url || '');
+            return origOpen.call(this, method, url, ...rest);
+        };
+        XMLHttpRequest.prototype.send = function (...args) {
+            const build = getCurrentBuild();
+            if (build && build.cssOverrideUrl && isTargetCssUrl(this.__radmirCssUrl, build)) {
+                const entry = ensureBuildCssEntry(build.id);
+                const finishWithCss = (css) => {
+                    Object.defineProperty(this, 'readyState', { configurable: true, get: () => 4 });
+                    Object.defineProperty(this, 'status', { configurable: true, get: () => 200 });
+                    Object.defineProperty(this, 'responseText', { configurable: true, get: () => css });
+                    Object.defineProperty(this, 'response', { configurable: true, get: () => css });
+                    queueMicrotask(() => {
+                        this.dispatchEvent(new Event('readystatechange'));
+                        this.dispatchEvent(new Event('load'));
+                        this.dispatchEvent(new Event('loadend'));
+                        if (typeof this.onreadystatechange === 'function') this.onreadystatechange();
+                        if (typeof this.onload === 'function') this.onload();
+                    });
+                };
+
+                if (entry.css) {
+                    finishWithCss(entry.css);
+                } else {
+                    fetchBuildCss(build).then((css) => finishWithCss(css || ''));
+                }
+                return;
+            }
+            return origSend.apply(this, args);
+        };
+    }
 
     function ensureCharsetAndFont() {
         const head = document.head || document.documentElement;
@@ -529,9 +765,7 @@
     function loadSingleAsset(rawUrl, index, total, seq, onDone) {
         const cleanUrl = rawUrl.trim();
         const isCss = /\.css(\?|#|$)/i.test(cleanUrl);
-        const target = isCss
-            ? (document.head || document.body || document.documentElement)
-            : (document.head || document.body || document.documentElement);
+        const target = document.head || document.body || document.documentElement;
 
         if (!target) {
             failLoad('Нет DOM');
@@ -589,10 +823,17 @@
 
     function loadById(id) {
         const seq = ++loadSeq;
+        currentBuildId = Number(id);
         clearPending();
         resetBuildGuards();
+        installCssInterceptor();
+        syncReplacedLinksForCurrentBuild();
 
-        const item = SITE_CONFIG.builds.find((b) => Number(b.id) === Number(id));
+        const item = getBuildById(id);
+        if (item && item.cssOverrideUrl) {
+            fetchBuildCss(item);
+        }
+
         const box = ensureUi();
 
         if (!item) {
@@ -646,12 +887,26 @@
         complete: completeLoad,
         fail: failLoad,
         show,
-        hide
+        hide,
+        refreshBuildCss: (buildId = currentBuildId) => {
+            const build = getBuildById(buildId);
+            if (!build) return Promise.resolve('');
+            const entry = ensureBuildCssEntry(build.id);
+            entry.css = '';
+            return fetchBuildCss(build);
+        }
     };
 
     const start = () => {
+        currentBuildId = Number(window.RADMIR_SELECTED_BUILD_ID ?? DEFAULT_BUILD_ID);
+        installCssInterceptor();
+        syncReplacedLinksForCurrentBuild();
+        const item = getBuildById(currentBuildId);
+        if (item && item.cssOverrideUrl) {
+            fetchBuildCss(item);
+        }
         ensureUi();
-        loadById(window.RADMIR_SELECTED_BUILD_ID ?? DEFAULT_BUILD_ID);
+        loadById(currentBuildId);
     };
 
     if (document.readyState === 'loading') {
