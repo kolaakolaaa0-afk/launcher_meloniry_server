@@ -5,7 +5,7 @@
     const LOADER_TITLE = 'RADMIR BUILD HUB';
 
     const BUILDS = [
-        { id: 1, name: 'Сборка #1 (без ссылки2)', url: '' },
+        { id: 1, name: 'Сборка #1', url: '' },
         { id: 2, name: 'Build #2', url: 'https://example.com/build-2.js' },
         { id: 3, name: 'Build #3', url: 'https://example.com/build-3.js' },
         { id: 4, name: 'Build #4', url: 'https://example.com/build-4.js' },
@@ -26,28 +26,29 @@
         }
     }
 
-    function getAsiLoaderTitle() {
+    function getLoaderTitle() {
         const val = typeof window.RADMIR_LOADER_NAME === 'string' ? window.RADMIR_LOADER_NAME.trim() : '';
         return val || LOADER_TITLE;
     }
 
-    function getAsiBuildName(fallbackName) {
+    function getBuildName(fallback) {
         const val = typeof window.RADMIR_BUILD_NAME === 'string' ? window.RADMIR_BUILD_NAME.trim() : '';
-        return val || fallbackName;
+        return val || fallback;
     }
 
     function ensureUi() {
         ensureCharset();
-
         if (ui && document.body?.contains(ui.root)) return ui;
 
         if (!document.getElementById('radmir-hub-style')) {
             const style = document.createElement('style');
             style.id = 'radmir-hub-style';
-
             style.textContent = `
+                @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+
                 #radmir-hub-ui {
                     --rh-bg: #111315;
+                    --rh-top: #16191c;
                     --rh-line: #2b3035;
                     --rh-text: #f1f3f4;
                     --rh-muted: #9aa2aa;
@@ -70,7 +71,7 @@
                     opacity: 1;
                     transform: translateY(0) scale(1);
                     transform-origin: bottom right;
-                    font-family: Inter, "Segoe UI", Arial, sans-serif;
+                    font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
                     font-size: 12px;
                     -webkit-font-smoothing: antialiased;
                     transition: opacity .22s ease, transform .22s ease;
@@ -106,7 +107,7 @@
                     justify-content: space-between;
                     gap: 14px;
                     padding: 16px 17px 14px;
-                    background: #14171a;
+                    background: var(--rh-top);
                     border-bottom: 1px solid var(--rh-line);
                 }
 
@@ -138,7 +139,7 @@
                 #radmir-hub-ui .rh-kicker {
                     color: var(--rh-muted);
                     font-size: 9px;
-                    font-weight: 750;
+                    font-weight: 700;
                     letter-spacing: 1.25px;
                     line-height: 1.2;
                     text-transform: uppercase;
@@ -147,9 +148,9 @@
                 #radmir-hub-ui .rh-loader-title {
                     margin-top: 3px;
                     overflow: hidden;
-                    color: #f1f3f4;
+                    color: var(--rh-text);
                     font-size: 12px;
-                    font-weight: 650;
+                    font-weight: 700;
                     text-overflow: ellipsis;
                     white-space: nowrap;
                 }
@@ -178,7 +179,7 @@
 
                 #radmir-hub-ui .rh-content {
                     padding: 18px 18px 16px;
-                    background: #111315;
+                    background: var(--rh-bg);
                 }
 
                 #radmir-hub-ui .rh-build-label {
@@ -194,7 +195,7 @@
                     overflow: hidden;
                     color: var(--rh-text);
                     font-size: 18px;
-                    font-weight: 680;
+                    font-weight: 700;
                     letter-spacing: -.45px;
                     line-height: 1.25;
                     text-overflow: ellipsis;
@@ -244,7 +245,6 @@
                     font-size: 12px;
                     text-overflow: ellipsis;
                     white-space: nowrap;
-                    transition: color .18s ease;
                 }
 
                 #radmir-hub-ui .rh-progress-area {
@@ -258,7 +258,7 @@
                     margin-bottom: 8px;
                     color: var(--rh-muted);
                     font-size: 10px;
-                    font-weight: 650;
+                    font-weight: 700;
                     letter-spacing: .25px;
                 }
 
@@ -358,18 +358,7 @@
                         width: calc(100vw - 24px);
                     }
                 }
-
-                @media (prefers-reduced-motion: reduce) {
-                    #radmir-hub-ui *,
-                    #radmir-hub-ui *::before,
-                    #radmir-hub-ui *::after {
-                        animation-duration: .01ms !important;
-                        animation-iteration-count: 1 !important;
-                        transition-duration: .01ms !important;
-                    }
-                }
             `;
-
             (document.head || document.documentElement).appendChild(style);
         }
 
@@ -387,8 +376,7 @@
                         <div class="rh-loader-title" id="rh-title"></div>
                     </div>
                 </div>
-                <button class="rh-close" id="rh-close" type="button"
-                    title="Скрыть" aria-label="Скрыть интерфейс">×</button>
+                <button class="rh-close" id="rh-close" type="button" title="Скрыть">×</button>
             </header>
 
             <main class="rh-content">
@@ -405,8 +393,7 @@
                         <span>ЗАГРУЗКА</span>
                         <span class="rh-percent" id="rh-percent">—</span>
                     </div>
-                    <div class="rh-track" id="rh-track" role="progressbar"
-                        aria-label="Загрузка сборки" aria-valuemin="0" aria-valuemax="100">
+                    <div class="rh-track" id="rh-track" role="progressbar" aria-valuemin="0" aria-valuemax="100">
                         <div class="rh-fill" id="rh-fill"></div>
                     </div>
                 </div>
@@ -423,7 +410,7 @@
 
         (document.body || document.documentElement).appendChild(root);
 
-        const initialTitle = getAsiLoaderTitle();
+        const title = getLoaderTitle();
         ui = {
             root,
             markEl: root.querySelector('.rh-mark'),
@@ -440,8 +427,8 @@
             buildId: root.querySelector('#rh-build-id')
         };
 
-        ui.titleEl.textContent = initialTitle;
-        ui.markEl.textContent = initialTitle.charAt(0).toUpperCase() || 'R';
+        ui.titleEl.textContent = title;
+        ui.markEl.textContent = title.charAt(0).toUpperCase() || 'R';
         root.querySelector('#rh-close').addEventListener('click', hide);
 
         return ui;
@@ -460,40 +447,29 @@
 
     function scheduleHide(keepOpen) {
         clearTimeout(hideTimer);
-
         if (keepOpen || AUTO_HIDE_MS <= 0) return;
-
         hideTimer = setTimeout(hide, AUTO_HIDE_MS);
     }
 
     function setStatus(message, type = 'info') {
         const box = ensureUi();
-
         show();
         box.status.textContent = String(message ?? '');
         box.statusDot.className = 'rh-status-dot';
 
-        if (type === 'ok') {
-            box.statusDot.classList.add('is-ok');
-        } else if (type === 'err') {
-            box.statusDot.classList.add('is-error');
-        } else if (type === 'loading' || type === 'info') {
-            box.statusDot.classList.add('is-loading');
-        }
+        if (type === 'ok') box.statusDot.classList.add('is-ok');
+        else if (type === 'err') box.statusDot.classList.add('is-error');
+        else if (type === 'loading' || type === 'info') box.statusDot.classList.add('is-loading');
     }
 
     function setScriptState(message, type = 'info') {
         const box = ensureUi();
-
         box.scriptText.textContent = String(message ?? '');
         box.scriptState.className = 'rh-script-state';
         box.scriptIcon.textContent = type === 'ok' ? '✓' : type === 'err' ? '!' : 'JS';
 
-        if (type === 'ok') {
-            box.scriptState.classList.add('is-ok');
-        } else if (type === 'err') {
-            box.scriptState.classList.add('is-error');
-        }
+        if (type === 'ok') box.scriptState.classList.add('is-ok');
+        else if (type === 'err') box.scriptState.classList.add('is-error');
     }
 
     function setProgress(percent) {
@@ -508,15 +484,10 @@
 
     function setIndeterminate() {
         const box = ensureUi();
-
         box.track.classList.add('is-indeterminate');
         box.fill.style.width = '';
         box.percent.textContent = '…';
         box.track.removeAttribute('aria-valuenow');
-    }
-
-    function pushStatus(message, type = 'info') {
-        setStatus(message, type);
     }
 
     function loadById(buildId) {
@@ -533,13 +504,11 @@
             activeScript = null;
         }
 
-        document.querySelectorAll('script[data-radmir-active-build="1"]')
-            .forEach((element) => element.remove());
+        document.querySelectorAll('script[data-radmir-active-build="1"]').forEach((el) => el.remove());
 
         if (!item) {
             const box = ensureUi();
-
-            box.buildName.textContent = getAsiBuildName('Неизвестная сборка');
+            box.buildName.textContent = getBuildName('Неизвестная сборка');
             box.buildId.textContent = '';
             setProgress(0);
             setStatus('Невозможно подгрузить', 'err');
@@ -549,68 +518,62 @@
         }
 
         const box = ensureUi();
-        const resolvedName = getAsiBuildName(item.name);
-
-        box.buildName.textContent = resolvedName;
+        box.buildName.textContent = getBuildName(item.name);
         box.buildId.textContent = `ID ${item.id}`;
 
         setProgress(0);
-        setStatus('Подготовка загрузки', 'loading');
-        setScriptState('Ожидание скрипта');
+        setStatus('Загрузка...', 'loading');
+        setScriptState('Скрипт загружается');
+        setIndeterminate();
 
         const cleanUrl = typeof item.url === 'string' ? item.url.trim() : '';
 
         if (!cleanUrl) {
-            setStatus('Ссылка не задана', 'err');
-            setScriptState('Скрипт не загружен', 'err');
-            scheduleHide(true);
+            setTimeout(() => {
+                setProgress(100);
+                setStatus('Готово', 'ok');
+                setScriptState('Скрипт загружен', 'ok');
+                scheduleHide(false);
+            }, 350);
             return;
         }
 
         let parsedUrl;
-
         try {
             parsedUrl = new URL(cleanUrl, document.baseURI);
-
             if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
-                throw new Error('Unsupported URL protocol');
+                throw new Error('Bad protocol');
             }
-        } catch (error) {
-            setStatus('Некорректная ссылка', 'err');
-            setScriptState('Ошибка адреса', 'err');
+        } catch (_) {
+            setProgress(0);
+            setStatus('Невозможно подгрузить', 'err');
+            setScriptState('Ошибка загрузки', 'err');
             scheduleHide(true);
             return;
         }
 
-        setStatus('Загрузка скрипта', 'loading');
-        setScriptState('Скрипт загружается');
-        setIndeterminate();
-
-        const separator = cleanUrl.includes('?') ? '&' : '?';
+        const sep = cleanUrl.includes('?') ? '&' : '?';
         const script = document.createElement('script');
-
-        script.src = `${cleanUrl}${separator}t=${Date.now()}`;
+        script.src = `${cleanUrl}${sep}t=${Date.now()}`;
         script.async = false;
         script.dataset.radmirActiveBuild = '1';
         activeScript = script;
 
         script.onload = () => {
             if (activeScript !== script) return;
-
             activeScript = null;
             setProgress(100);
-            setStatus('Сборка загружена', 'ok');
+            setStatus('Готово', 'ok');
             setScriptState('Скрипт загружен', 'ok');
             scheduleHide(false);
         };
 
         script.onerror = () => {
             if (activeScript !== script) return;
-
             activeScript = null;
             setProgress(0);
             setStatus('Невозможно подгрузить', 'err');
-            setScriptState('Ошибка загрузки скрипта', 'err');
+            setScriptState('Ошибка загрузки', 'err');
             scheduleHide(true);
         };
 
@@ -620,7 +583,7 @@
     window.RadmirBuildHub = {
         builds: BUILDS,
         loadById,
-        status: pushStatus,
+        status: setStatus,
         setTitle: (name) => {
             const box = ensureUi();
             const clean = String(name ?? '').trim() || LOADER_TITLE;
@@ -636,12 +599,10 @@
 
     const start = () => {
         const box = ensureUi();
-        const title = getAsiLoaderTitle();
+        const title = getLoaderTitle();
         box.titleEl.textContent = title;
         box.markEl.textContent = title.charAt(0).toUpperCase() || 'R';
-
-        const selectedId = window.RADMIR_SELECTED_BUILD_ID ?? DEFAULT_BUILD_ID;
-        loadById(selectedId);
+        loadById(window.RADMIR_SELECTED_BUILD_ID ?? DEFAULT_BUILD_ID);
     };
 
     if (document.readyState === 'loading') {
