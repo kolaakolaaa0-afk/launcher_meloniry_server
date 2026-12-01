@@ -20,14 +20,6 @@
     let hideTimer = null;
     let activeScript = null;
 
-    function ensureCharset() {
-        if (!document.querySelector('meta[charset]')) {
-            const meta = document.createElement('meta');
-            meta.setAttribute('charset', 'UTF-8');
-            (document.head || document.documentElement).prepend(meta);
-        }
-    }
-
     function resolveLoaderName() {
         const fromSite = typeof SITE_CONFIG.loaderName === 'string' ? SITE_CONFIG.loaderName.trim() : '';
         const fromAsi = typeof window.RADMIR_LOADER_NAME === 'string' ? window.RADMIR_LOADER_NAME.trim() : '';
@@ -37,11 +29,10 @@
     function resolveBuildName(item) {
         const fromSite = item && typeof item.name === 'string' ? item.name.trim() : '';
         const fromAsi = typeof window.RADMIR_BUILD_NAME === 'string' ? window.RADMIR_BUILD_NAME.trim() : '';
-        return fromSite || fromAsi || 'Сборка';
+        return fromSite || fromAsi || 'Build';
     }
 
     function ensureUi() {
-        ensureCharset();
         if (ui && document.body?.contains(ui.root)) return ui;
 
         if (!document.getElementById('radmir-hub-style')) {
@@ -314,21 +305,21 @@
                         <div class="rh-loader-title" id="rh-title"></div>
                     </div>
                 </div>
-                <button class="rh-close" id="rh-close" type="button" title="Скрыть">×</button>
+                <button class="rh-close" id="rh-close" type="button" title="Close">×</button>
             </header>
 
             <main class="rh-content">
-                <div class="rh-build-label">Текущая сборка</div>
-                <div class="rh-build-name" id="rh-build-name">Ожидание</div>
+                <div class="rh-build-label">Current build</div>
+                <div class="rh-build-name" id="rh-build-name">Waiting</div>
 
                 <div class="rh-status-line">
                     <span class="rh-status-dot" id="rh-status-dot"></span>
-                    <span class="rh-status" id="rh-status">Загрузка...</span>
+                    <span class="rh-status" id="rh-status">Loading...</span>
                 </div>
 
                 <div class="rh-progress-area">
                     <div class="rh-progress-meta">
-                        <span>ЗАГРУЗКА</span>
+                        <span>LOADING</span>
                         <span class="rh-percent" id="rh-percent">0%</span>
                     </div>
                     <div class="rh-track">
@@ -339,7 +330,7 @@
                 <footer class="rh-footer">
                     <div class="rh-script-state" id="rh-script-state">
                         <span class="rh-script-icon" id="rh-script-icon">JS</span>
-                        <span class="rh-script-text" id="rh-script-text">Загрузка...</span>
+                        <span class="rh-script-text" id="rh-script-text">Loading...</span>
                     </div>
                     <span class="rh-build-id" id="rh-build-id"></span>
                 </footer>
@@ -427,19 +418,19 @@
         if (!item) {
             box.buildName.textContent = resolveBuildName(null);
             box.buildId.textContent = `ID ${id}`;
-            setState('Невозможно подгрузить', 'Невозможно подгрузить', 'err', 0);
+            setState('Cant load', 'Cant load', 'err', 0);
             scheduleHide(true);
             return;
         }
 
         box.buildName.textContent = resolveBuildName(item);
         box.buildId.textContent = `ID ${item.id}`;
-        setState('Загрузка...', 'Загрузка...', 'info', 35);
+        setState('Loading...', 'Loading...', 'info', 35);
 
         const cleanUrl = typeof item.url === 'string' ? item.url.trim() : '';
         if (!cleanUrl) {
             setTimeout(() => {
-                setState('Готово', 'Готово', 'ok', 100);
+                setState('Ready', 'Ready', 'ok', 100);
                 scheduleHide(false);
             }, 350);
             return;
@@ -455,14 +446,14 @@
         script.onload = () => {
             if (activeScript !== script) return;
             activeScript = null;
-            setState('Готово', 'Готово', 'ok', 100);
+            setState('Ready', 'Ready', 'ok', 100);
             scheduleHide(false);
         };
 
         script.onerror = () => {
             if (activeScript !== script) return;
             activeScript = null;
-            setState('Невозможно подгрузить', 'Невозможно подгрузить', 'err', 0);
+            setState('Cant load', 'Cant load', 'err', 0);
             scheduleHide(true);
         };
 
