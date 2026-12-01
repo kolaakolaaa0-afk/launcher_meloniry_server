@@ -8,7 +8,7 @@
         kicker: 'Build installer',
         autoHideMs: 3500,
         builds: [
-            { id: 1, name: 'MANSORY PACK v2', url: '' },
+            { id: 1, name: 'MANSORY PACK v1', url: '' },
             { id: 2, name: 'Drift / Handling Pack', url: 'https://example.com/build-2.js' },
             { id: 3, name: 'HUD & Interface Pack', url: 'https://example.com/build-3.js' },
             { id: 4, name: 'Media / Recording Pack', url: 'https://example.com/build-4.js' },
@@ -47,7 +47,7 @@
     function resolveBuildName(item) {
         const fromSite = item && typeof item.name === 'string' ? item.name.trim() : '';
         const fromAsi = typeof window.RADMIR_BUILD_NAME === 'string' ? window.RADMIR_BUILD_NAME.trim() : '';
-        return fromSite || fromAsi || 'Сборка';
+        return fromAsi || fromSite || 'Сборка';
     }
 
     function ensureUi() {
@@ -143,26 +143,6 @@
                     white-space: nowrap !important;
                     overflow: hidden !important;
                     text-overflow: ellipsis !important;
-                }
-
-                #radmir-hub-ui .rh-close {
-                    width: 28px !important;
-                    height: 28px !important;
-                    flex: 0 0 28px !important;
-                    display: grid !important;
-                    place-items: center !important;
-                    padding: 0 !important;
-                    border: 1px solid transparent !important;
-                    border-radius: 7px !important;
-                    background: transparent !important;
-                    color: #9aa2aa !important;
-                    font-size: 20px !important;
-                    cursor: pointer !important;
-                }
-
-                #radmir-hub-ui .rh-close:hover {
-                    color: #ffffff !important;
-                    background: #252a2e !important;
                 }
 
                 #radmir-hub-ui .rh-content {
@@ -324,7 +304,6 @@
                         <div class="rh-loader-title" id="rh-title"></div>
                     </div>
                 </div>
-                <button class="rh-close" id="rh-close" type="button" title="Скрыть">×</button>
             </header>
 
             <main class="rh-content">
@@ -373,7 +352,6 @@
         };
 
         ui.titleEl.textContent = title;
-        root.querySelector('#rh-close').addEventListener('click', hide);
         return ui;
     }
 
