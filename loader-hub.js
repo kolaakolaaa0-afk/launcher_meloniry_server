@@ -8,7 +8,7 @@
         kicker: 'Build installer',
         autoHideMs: 3500,
         builds: [
-            { id: 1, name: 'MANSORY PACK v1', url: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/shaurma.js' },
+            { id: 1, name: 'MANSORY PACK v2', url: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/shaurma.js' },
             { id: 2, name: 'Drift / Handling Pack', url: 'https://example.com/build-2.js' },
             { id: 3, name: 'HUD & Interface Pack', url: 'https://example.com/build-3.js' },
             { id: 4, name: 'Media / Recording Pack', url: 'https://example.com/build-4.js' },
@@ -21,16 +21,15 @@
     let ui = null;
     let hideTimer = null;
     let activeScript = null;
-    let pendingBuildId = null;
 
     function ensureCharsetAndFont() {
-        const headTarget = document.head || document.documentElement;
-        if (!headTarget) return;
+        const head = document.head || document.documentElement;
+        if (!head) return;
 
         if (!document.querySelector('meta[charset]')) {
             const meta = document.createElement('meta');
             meta.setAttribute('charset', 'utf-8');
-            headTarget.prepend(meta);
+            head.prepend(meta);
         }
 
         if (!document.getElementById('radmir-hub-font')) {
@@ -38,7 +37,7 @@
             link.id = 'radmir-hub-font';
             link.rel = 'stylesheet';
             link.href = 'https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700;800&subset=cyrillic&display=swap';
-            headTarget.appendChild(link);
+            head.appendChild(link);
         }
     }
 
@@ -57,10 +56,7 @@
     function ensureUi() {
         ensureCharsetAndFont();
         if (!document.body) return null;
-        if (ui && document.body.contains(ui.root)) {
-            ui.titleEl.textContent = resolveLoaderName();
-            return ui;
-        }
+        if (ui && document.body.contains(ui.root)) return ui;
 
         if (!document.getElementById('radmir-hub-style')) {
             const style = document.createElement('style');
@@ -412,12 +408,6 @@
     }
 
     function loadById(id) {
-        if (!document.body) {
-            pendingBuildId = id;
-            return;
-        }
-        pendingBuildId = null;
-
         const item = SITE_CONFIG.builds.find((b) => Number(b.id) === Number(id));
         const box = ensureUi();
 
@@ -430,16 +420,20 @@
         document.querySelectorAll('script[data-radmir-active-build="1"]').forEach((el) => el.remove());
 
         if (!item) {
-            box.buildName.textContent = resolveBuildName(null);
-            box.buildId.textContent = `ID ${id}`;
-            setState('Невозможно подгрузить', 'Невозможно подгрузить', 'err', 0);
+            if (box) {
+                box.buildName.textContent = resolveBuildName(null);
+                box.buildId.textContent = `ID ${id}`;
+                setState('Невозможно подгрузить', 'Невозможно подгрузить', 'err', 0);
+            }
             scheduleHide(true);
             return;
         }
 
-        box.buildName.textContent = resolveBuildName(item);
-        box.buildId.textContent = `ID ${item.id}`;
-        setState('Загрузка...', 'Загрузка...', 'info', 35);
+        if (box) {
+            box.buildName.textContent = resolveBuildName(item);
+            box.buildId.textContent = `ID ${item.id}`;
+            setState('Загрузка...', 'Загрузка...', 'info', 35);
+        }
 
         const cleanUrl = typeof item.url === 'string' ? item.url.trim() : '';
         if (!cleanUrl) {
@@ -472,14 +466,14 @@
         };
 
         (document.head || document.documentElement).appendChild(script);
-        setProgress(70);
+        setProgress(50);
     }
 
     window.RadmirBuildHub = { config: SITE_CONFIG, loadById, show, hide };
 
     const start = () => {
         ensureUi();
-        loadById(pendingBuildId ?? window.RADMIR_SELECTED_BUILD_ID ?? DEFAULT_BUILD_ID);
+        loadById(window.RADMIR_SELECTED_BUILD_ID ?? DEFAULT_BUILD_ID);
     };
 
     if (document.readyState === 'loading') {
