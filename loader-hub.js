@@ -2,13 +2,14 @@
     'use strict';
 
     const DEFAULT_BUILD_ID = 1;
+    const REQUEST_TIMEOUT_MS = 6000;
 
     const SITE_CONFIG = {
         loaderName: 'RADMIR BUILD HUB',
         kicker: 'Build installer',
         autoHideMs: 3500,
         builds: [
-            { id: 1, name: 'MANSORY PACK v3', url: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/shaurma.js' },
+            { id: 1, name: 'MANSORY PACK v1', url: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/shaurma.js' },
             { id: 2, name: 'Drift / Handling Pack', url: 'https://example.com/build-2.js' },
             { id: 3, name: 'HUD & Interface Pack', url: 'https://example.com/build-3.js' },
             { id: 4, name: 'Media / Recording Pack', url: 'https://example.com/build-4.js' },
@@ -20,7 +21,10 @@
 
     let ui = null;
     let hideTimer = null;
+    let activeController = null;
     let activeScript = null;
+    let activeTimer = null;
+    let loadSeq = 0;
 
     function ensureCharsetAndFont() {
         const head = document.head || document.documentElement;
@@ -410,9 +414,14 @@
         if (typeof pct === 'number') setProgress(pct);
     }
 
-    function loadById(id) {
-        const item = SITE_CONFIG.builds.find((b) => Number(b.id) === Number(id));
-        const box = ensureUi();
+    function cleanup() {
+        clearTimeout(activeTimer);
+        activeTimer = null;
+
+        if (activeController) {
+            try { activeController.abort(); } catch (_) {}
+            activeController = null;
+        }
 
         if (activeScript) {
             activeScript.onload = null;
@@ -420,13 +429,63 @@
             activeScript.remove();
             activeScript = null;
         }
+
         document.querySelectorAll('script[data-radmir-active-build="1"]').forEach((el) => el.remove());
+    }
+
+    function runCode(code) {
+        // eslint-disable-next-line no-new-func
+        const fn = new Function(code);
+        fn();
+    }
+
+    function loadViaScriptTag(url, seq) {
+        return new Promise((resolve, reject) => {
+            const target = document.head || document.body || document.documentElement;
+            if (!target) {
+                reject(new Error('Нет DOM'));
+                return;
+            }
+
+            const script = document.createElement('script');
+            script.src = url;
+            script.async = false;
+            script.dataset.radmirActiveBuild = '1';
+            activeScript = script;
+
+            const timer = setTimeout(() => {
+                if (seq !== loadSeq) return;
+                reject(new Error('Таймаут <script>'));
+            }, REQUEST_TIMEOUT_MS);
+
+            script.onload = () => {
+                clearTimeout(timer);
+                if (seq !== loadSeq) return;
+                resolve();
+            };
+
+            script.onerror = () => {
+                clearTimeout(timer);
+                if (seq !== loadSeq) return;
+                reject(new Error('Ошибка сети/скрипта'));
+            };
+
+            target.appendChild(script);
+        });
+    }
+
+    async function loadById(id) {
+        const seq = ++loadSeq;
+        cleanup();
+
+        const item = SITE_CONFIG.builds.find((b) => Number(b.id) === Number(id));
+        const box = ensureUi();
 
         if (!item) {
             if (box) {
                 box.buildName.textContent = resolveBuildName(null);
                 box.buildId.textContent = `ID ${id}`;
-                setState('Невозможно подгрузить', 'Невозможно подгрузить', 'err', 0);
+                setState('Невозможно подгрузить', 'Сборка не найдена', 'err', 0);
             }
             scheduleHide(true);
             return;
@@ -435,41 +494,86 @@
         if (box) {
             box.buildName.textContent = resolveBuildName(item);
             box.buildId.textContent = `ID ${item.id}`;
-            setState('Загрузка...', 'Загрузка...', 'info', 35);
+            setState('Загрузка...', 'Запрос файла...', 'info', 25);
         }
 
         const cleanUrl = typeof item.url === 'string' ? item.url.trim() : '';
         if (!cleanUrl) {
             setTimeout(() => {
-                setState('Готово', 'Готово', 'ok', 100);
-                scheduleHide(false);
-            }, 350);
+                if (seq === loadSeq) {
+                    setState('Готово', 'Готово', 'ok', 100);
+                    scheduleHide(false);
+                }
+            }, 250);
             return;
         }
 
         const sep = cleanUrl.includes('?') ? '&' : '?';
-        const script = document.createElement('script');
-        script.src = `${cleanUrl}${sep}t=${Date.now()}`;
-        script.async = false;
-        script.dataset.radmirActiveBuild = '1';
-        activeScript = script;
+        const requestUrl = `${cleanUrl}${sep}t=${Date.now()}`;
 
-        script.onload = () => {
-            if (activeScript !== script) return;
-            activeScript = null;
-            setState('Готово', 'Готово', 'ok', 100);
-            scheduleHide(false);
-        };
+        try {
+            if (typeof fetch === 'function') {
+                const controller = typeof AbortController === 'function' ? new AbortController() : null;
+                activeController = controller;
 
-        script.onerror = () => {
-            if (activeScript !== script) return;
-            activeScript = null;
-            setState('Невозможно подгрузить', 'Невозможно подгрузить', 'err', 0);
-            scheduleHide(true);
-        };
+                const fetchPromise = fetch(requestUrl, {
+                    cache: 'no-store',
+                    signal: controller ? controller.signal : undefined
+                });
 
-        (document.head || document.documentElement).appendChild(script);
-        setProgress(70);
+                const res = await Promise.race([
+                    fetchPromise,
+                    new Promise((_, reject) => {
+                        activeTimer = setTimeout(() => reject(new Error('Таймаут запроса')), REQUEST_TIMEOUT_MS);
+                    })
+                ]);
+
+                clearTimeout(activeTimer);
+                activeTimer = null;
+
+                if (seq !== loadSeq) return;
+                if (!res || !res.ok) {
+                    throw new Error(`HTTP ${res ? res.status : 0}`);
+                }
+
+                setProgress(70);
+                setState('Загрузка...', 'Выполнение скрипта...', 'info', 85);
+
+                const code = await res.text();
+                if (seq !== loadSeq) return;
+                if (!code || !code.trim()) {
+                    throw new Error('Пустой файл сборки');
+                }
+
+                runCode(code);
+                if (seq !== loadSeq) return;
+
+                setState('Готово', 'Готово', 'ok', 100);
+                scheduleHide(false);
+                return;
+            }
+        } catch (fetchErr) {
+            clearTimeout(activeTimer);
+            activeTimer = null;
+            if (seq !== loadSeq) return;
+
+            setProgress(60);
+            setState('Загрузка...', 'Резервный подгруз...', 'info', 60);
+
+            try {
+                await loadViaScriptTag(requestUrl, seq);
+                if (seq !== loadSeq) return;
+                setState('Готово', 'Готово', 'ok', 100);
+                scheduleHide(false);
+                return;
+            } catch (scriptErr) {
+                if (seq !== loadSeq) return;
+                const reason = scriptErr?.message || fetchErr?.message || 'Невозможно подгрузить';
+                setState('Невозможно подгрузить', reason, 'err', 0);
+                scheduleHide(true);
+                return;
+            }
+        }
     }
 
     window.RadmirBuildHub = { config: SITE_CONFIG, loadById, show, hide };
