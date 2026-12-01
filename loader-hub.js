@@ -11,7 +11,7 @@
         builds: [
             {
                 id: 1,
-                name: 'MANSORY PACK v3',
+                name: 'MANSORY PACK v2',
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.css',
                 urls: [
