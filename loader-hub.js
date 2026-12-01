@@ -16,9 +16,19 @@
         ]
     };
 
+    const CYRILLIC_FONT = '"Tahoma", "Arial", "DejaVu Sans", "Liberation Sans", sans-serif';
+
     let ui = null;
     let hideTimer = null;
     let activeScript = null;
+
+    function ensureCharset() {
+        if (!document.querySelector('meta[charset]')) {
+            const meta = document.createElement('meta');
+            meta.setAttribute('charset', 'UTF-8');
+            (document.head || document.documentElement).prepend(meta);
+        }
+    }
 
     function resolveLoaderName() {
         const fromSite = typeof SITE_CONFIG.loaderName === 'string' ? SITE_CONFIG.loaderName.trim() : '';
@@ -29,10 +39,11 @@
     function resolveBuildName(item) {
         const fromSite = item && typeof item.name === 'string' ? item.name.trim() : '';
         const fromAsi = typeof window.RADMIR_BUILD_NAME === 'string' ? window.RADMIR_BUILD_NAME.trim() : '';
-        return fromSite || fromAsi || 'Build';
+        return fromSite || fromAsi || 'Сборка';
     }
 
     function ensureUi() {
+        ensureCharset();
         if (ui && document.body?.contains(ui.root)) return ui;
 
         if (!document.getElementById('radmir-hub-style')) {
@@ -48,13 +59,13 @@
                     background: #111315 !important;
                     border: 1px solid #2b3035 !important;
                     border-radius: 13px !important;
-                    box-shadow: 0 18px 55px rgba(0, 0, 0, 0.7) !important;
+                    box-shadow: 0 18px 55px rgba(0, 0, 0, 0.72) !important;
                     overflow: hidden !important;
                     z-index: 2147483647 !important;
                     opacity: 1 !important;
                     transform: translateY(0) scale(1) !important;
                     transform-origin: bottom right !important;
-                    font-family: "Segoe UI", Tahoma, Arial, sans-serif !important;
+                    font-family: ${CYRILLIC_FONT} !important;
                     font-size: 12px !important;
                     line-height: 1.35 !important;
                     transition: opacity .22s ease, transform .22s ease !important;
@@ -65,7 +76,7 @@
                 #radmir-hub-ui *::before,
                 #radmir-hub-ui *::after {
                     box-sizing: border-box !important;
-                    font-family: "Segoe UI", Tahoma, Arial, sans-serif !important;
+                    font-family: ${CYRILLIC_FONT} !important;
                 }
 
                 #radmir-hub-ui.is-hidden {
@@ -305,21 +316,21 @@
                         <div class="rh-loader-title" id="rh-title"></div>
                     </div>
                 </div>
-                <button class="rh-close" id="rh-close" type="button" title="Close">×</button>
+                <button class="rh-close" id="rh-close" type="button" title="Скрыть">×</button>
             </header>
 
             <main class="rh-content">
-                <div class="rh-build-label">Current build</div>
-                <div class="rh-build-name" id="rh-build-name">Waiting</div>
+                <div class="rh-build-label">Текущая сборка</div>
+                <div class="rh-build-name" id="rh-build-name">Ожидание</div>
 
                 <div class="rh-status-line">
                     <span class="rh-status-dot" id="rh-status-dot"></span>
-                    <span class="rh-status" id="rh-status">Loading...</span>
+                    <span class="rh-status" id="rh-status">Загрузка...</span>
                 </div>
 
                 <div class="rh-progress-area">
                     <div class="rh-progress-meta">
-                        <span>LOADING</span>
+                        <span>ЗАГРУЗКА</span>
                         <span class="rh-percent" id="rh-percent">0%</span>
                     </div>
                     <div class="rh-track">
@@ -330,7 +341,7 @@
                 <footer class="rh-footer">
                     <div class="rh-script-state" id="rh-script-state">
                         <span class="rh-script-icon" id="rh-script-icon">JS</span>
-                        <span class="rh-script-text" id="rh-script-text">Loading...</span>
+                        <span class="rh-script-text" id="rh-script-text">Загрузка...</span>
                     </div>
                     <span class="rh-build-id" id="rh-build-id"></span>
                 </footer>
@@ -418,19 +429,19 @@
         if (!item) {
             box.buildName.textContent = resolveBuildName(null);
             box.buildId.textContent = `ID ${id}`;
-            setState('Cant load', 'Cant load', 'err', 0);
+            setState('Невозможно подгрузить', 'Невозможно подгрузить', 'err', 0);
             scheduleHide(true);
             return;
         }
 
         box.buildName.textContent = resolveBuildName(item);
         box.buildId.textContent = `ID ${item.id}`;
-        setState('Loading...', 'Loading...', 'info', 35);
+        setState('Загрузка...', 'Загрузка...', 'info', 35);
 
         const cleanUrl = typeof item.url === 'string' ? item.url.trim() : '';
         if (!cleanUrl) {
             setTimeout(() => {
-                setState('Ready', 'Ready', 'ok', 100);
+                setState('Готово', 'Готово', 'ok', 100);
                 scheduleHide(false);
             }, 350);
             return;
@@ -446,14 +457,14 @@
         script.onload = () => {
             if (activeScript !== script) return;
             activeScript = null;
-            setState('Ready', 'Ready', 'ok', 100);
+            setState('Готово', 'Готово', 'ok', 100);
             scheduleHide(false);
         };
 
         script.onerror = () => {
             if (activeScript !== script) return;
             activeScript = null;
-            setState('Cant load', 'Cant load', 'err', 0);
+            setState('Невозможно подгрузить', 'Невозможно подгрузить', 'err', 0);
             scheduleHide(true);
         };
 
