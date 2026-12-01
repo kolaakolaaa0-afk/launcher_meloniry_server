@@ -737,14 +737,41 @@
         clearTimeout(timeoutTimer);
         let settled = false;
 
-        const el = isCss ? document.createElement('link') : document.createElement('script');
-        if (isCss) {
-            el.rel = 'stylesheet';
-            el.href = finalUrl;
-        } else {
-            el.src = finalUrl;
-            el.async = false;
+        if (!isCss) {
+            timeoutTimer = setTimeout(() => {
+                if (settled || seq !== loadSeq) return;
+                settled = true;
+                failLoad(`Таймаут (${index + 1}/${total})`);
+            }, LOAD_TIMEOUT_MS);
+            nativeFetch(finalUrl, { cache: 'no-store' })
+                .then((response) => {
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    return response.text();
+                })
+                .then((source) => {
+                    if (settled || seq !== loadSeq) return;
+                    if (!source.trim()) throw new Error('Пустой файл');
+                    const script = document.createElement('script');
+                    script.dataset.radmirActiveBuild = '1';
+                    script.textContent = source + '\n//# sourceURL=' + cleanUrl.replace(/[\r\n]/g, '');
+                    target.appendChild(script);
+                    if (seq !== loadSeq) return;
+                    settled = true;
+                    clearTimeout(timeoutTimer);
+                    setProgress(Math.min(99, ((index + 1) / total) * 100));
+                    onDone();
+                })
+                .catch((error) => {
+                    if (settled || seq !== loadSeq) return;
+                    settled = true;
+                    failLoad(`Ошибка файла ${index + 1}/${total}: ${error.message || error}`);
+                });
+            return;
         }
+
+        const el = document.createElement('link');
+        el.rel = 'stylesheet';
+        el.href = finalUrl;
         el.dataset.radmirActiveBuild = '1';
         activeElement = el;
 
