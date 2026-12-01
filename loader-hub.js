@@ -5,7 +5,7 @@
     const LOADER_TITLE = 'RADMIR BUILD HUB';
 
     const BUILDS = [
-        { id: 1, name: 'Сборка #1 (без ссылки1)', url: '' },
+        { id: 1, name: 'Сборка #1 (без ссылки2)', url: '' },
         { id: 2, name: 'Build #2', url: 'https://example.com/build-2.js' },
         { id: 3, name: 'Build #3', url: 'https://example.com/build-3.js' },
         { id: 4, name: 'Build #4', url: 'https://example.com/build-4.js' },
