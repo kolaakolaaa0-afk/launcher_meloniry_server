@@ -175,13 +175,6 @@
           font-style: italic;
         }
         
-        html,
-        body,
-        #app {
-          min-height: 100vh;
-          background-color: #121212 !important;
-        }
-        
         /* ----------всплывающиещя окна---------- */
         #app .modal-container-wrapper {
           border: 0;
