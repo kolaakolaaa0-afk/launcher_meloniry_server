@@ -2,7 +2,7 @@
     'use strict';
 
     const DEFAULT_BUILD_ID = 1;
-    const LOAD_TIMEOUT_MS = 6000;
+    const LOAD_TIMEOUT_MS = 12000;
 
     const SITE_CONFIG = {
         loaderName: 'RADMIR BUILD HUB',
@@ -23,6 +23,7 @@
     let hideTimer = null;
     let timeoutTimer = null;
     let activeScript = null;
+    let activeErrorHandler = null;
     let loadSeq = 0;
 
     function ensureCharsetAndFont() {
@@ -58,13 +59,16 @@
 
     function ensureUi() {
         ensureCharsetAndFont();
-        if (!document.body) return null;
-        if (ui && document.body.contains(ui.root)) {
+        const parent = document.body || document.documentElement;
+        if (!parent) return null;
+
+        if (ui && parent.contains(ui.root)) {
             ui.titleEl.textContent = resolveLoaderName();
             return ui;
         }
 
-        if (!document.getElementById('radmir-hub-style')) {
+        const head = document.head || document.documentElement;
+        if (head && !document.getElementById('radmir-hub-style')) {
             const style = document.createElement('style');
             style.id = 'radmir-hub-style';
             style.textContent = `
@@ -298,7 +302,7 @@
                     white-space: nowrap !important;
                 }
             `;
-            (document.head || document.documentElement).appendChild(style);
+            head.appendChild(style);
         }
 
         const root = document.createElement('section');
@@ -345,7 +349,7 @@
             </main>
         `;
 
-        document.body.appendChild(root);
+        parent.appendChild(root);
 
         ui = {
             root,
@@ -416,6 +420,12 @@
     function clearPending() {
         clearTimeout(timeoutTimer);
         timeoutTimer = null;
+
+        if (activeErrorHandler) {
+            window.removeEventListener('error', activeErrorHandler);
+            activeErrorHandler = null;
+        }
+
         if (activeScript) {
             activeScript.onload = null;
             activeScript.onerror = null;
@@ -428,6 +438,10 @@
     function completeLoad(customText) {
         clearTimeout(timeoutTimer);
         timeoutTimer = null;
+        if (activeErrorHandler) {
+            window.removeEventListener('error', activeErrorHandler);
+            activeErrorHandler = null;
+        }
         activeScript = null;
         setState(customText || 'Готово', customText || 'Готово', 'ok', 100);
         scheduleHide(false);
@@ -435,13 +449,26 @@
 
     function failLoad(reasonText) {
         clearPending();
-        setState('Невозможно подгрузить', reasonText || 'Невозможно подгрузить', 'err', 0);
+        const msg = reasonText || 'Невозможно подгрузить';
+        console.error('[RadmirBuildHub]', msg);
+        setState('Невозможно подгрузить', msg, 'err', 0);
         scheduleHide(true);
+    }
+
+    function resetBuildGuards() {
+        try {
+            delete window.__radmirOldHudLoaded;
+            delete window.__shaurmaHudOverrideActive;
+        } catch (_) {
+            window.__radmirOldHudLoaded = false;
+            window.__shaurmaHudOverrideActive = false;
+        }
     }
 
     function loadById(id) {
         const seq = ++loadSeq;
         clearPending();
+        resetBuildGuards();
 
         const item = SITE_CONFIG.builds.find((b) => Number(b.id) === Number(id));
         const box = ensureUi();
@@ -451,7 +478,7 @@
                 box.buildName.textContent = resolveBuildName(null);
                 box.buildId.textContent = `ID ${id}`;
             }
-            failLoad('ID не найден');
+            failLoad(`ID ${id} не найден`);
             return;
         }
 
@@ -474,27 +501,43 @@
         }
 
         const sep = cleanUrl.includes('?') ? '&' : '?';
+        const scriptUrl = `${cleanUrl}${sep}t=${Date.now()}`;
         const script = document.createElement('script');
-        script.src = `${cleanUrl}${sep}t=${Date.now()}`;
+        script.src = scriptUrl;
         script.async = false;
         script.dataset.radmirActiveBuild = '1';
         activeScript = script;
 
         let settled = false;
-        const ok = () => {
+
+        const onWindowErr = (event) => {
+            if (settled || seq !== loadSeq) return;
+            const src = event && event.filename ? String(event.filename) : '';
+            if (src && !src.includes('shaurma.js') && !src.includes(cleanUrl)) return;
+            const errMsg = event && event.message ? event.message : 'Ошибка в скрипте сборки';
+            settled = true;
+            failLoad(errMsg);
+        };
+        activeErrorHandler = onWindowErr;
+        window.addEventListener('error', onWindowErr);
+
+        timeoutTimer = setTimeout(() => {
+            if (settled || seq !== loadSeq) return;
+            settled = true;
+            failLoad('Таймаут загрузки');
+        }, LOAD_TIMEOUT_MS);
+
+        script.onload = () => {
             if (settled || seq !== loadSeq) return;
             settled = true;
             completeLoad('Готово');
         };
-        const err = (msg) => {
+
+        script.onerror = () => {
             if (settled || seq !== loadSeq) return;
             settled = true;
-            failLoad(msg || 'Ошибка загрузки скрипта');
+            failLoad('Ошибка сети/скрипта');
         };
-
-        timeoutTimer = setTimeout(() => err('Таймаут загрузки'), LOAD_TIMEOUT_MS);
-        script.onload = ok;
-        script.onerror = () => err('Ошибка загрузки скрипта');
 
         target.appendChild(script);
         setProgress(70);
