@@ -16,17 +16,25 @@
         ]
     };
 
-    const CYRILLIC_FONT = '"Tahoma", "Arial", "DejaVu Sans", "Liberation Sans", sans-serif';
+    const FONT_STACK = '"Noto Sans", "Roboto", "Arial", sans-serif';
 
     let ui = null;
     let hideTimer = null;
     let activeScript = null;
 
-    function ensureCharset() {
+    function ensureCharsetAndFont() {
         if (!document.querySelector('meta[charset]')) {
             const meta = document.createElement('meta');
             meta.setAttribute('charset', 'UTF-8');
             (document.head || document.documentElement).prepend(meta);
+        }
+
+        if (!document.getElementById('radmir-hub-font')) {
+            const link = document.createElement('link');
+            link.id = 'radmir-hub-font';
+            link.rel = 'stylesheet';
+            link.href = 'https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700;800&subset=cyrillic&display=swap';
+            (document.head || document.documentElement).appendChild(link);
         }
     }
 
@@ -43,7 +51,7 @@
     }
 
     function ensureUi() {
-        ensureCharset();
+        ensureCharsetAndFont();
         if (ui && document.body?.contains(ui.root)) return ui;
 
         if (!document.getElementById('radmir-hub-style')) {
@@ -65,7 +73,7 @@
                     opacity: 1 !important;
                     transform: translateY(0) scale(1) !important;
                     transform-origin: bottom right !important;
-                    font-family: ${CYRILLIC_FONT} !important;
+                    font-family: ${FONT_STACK} !important;
                     font-size: 12px !important;
                     line-height: 1.35 !important;
                     transition: opacity .22s ease, transform .22s ease !important;
@@ -76,7 +84,7 @@
                 #radmir-hub-ui *::before,
                 #radmir-hub-ui *::after {
                     box-sizing: border-box !important;
-                    font-family: ${CYRILLIC_FONT} !important;
+                    font-family: ${FONT_STACK} !important;
                 }
 
                 #radmir-hub-ui.is-hidden {
