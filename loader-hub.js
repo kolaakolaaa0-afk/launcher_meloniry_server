@@ -1,13 +1,11 @@
 (() => {
-    // Активный id сборки по умолчанию (можно менять или передать через window.RADMIR_SELECTED_BUILD_ID)
     const DEFAULT_BUILD_ID = 1;
 
-    // Массив сборок: id (тип), название (name), ссылка на .js сборки (url)
     const BUILDS = [
         {
             id: 1,
-            name: 'Base RP Build',
-            url: 'https://example.com/radmir-pack/builds/build-1.js'
+            name: 'Сборка #1 (без ссылки)',
+            url: '' // Пустая ссылка — подгруз и вывод статуса на экран всё равно идут
         },
         {
             id: 2,
@@ -31,14 +29,12 @@
         }
     ];
 
-    const AUTO_HIDE_MS = 3500;
+    const AUTO_HIDE_MS = 4000;
     let ui = null;
     let hideTimer = null;
 
     function ensureUi() {
-        if (ui && document.body?.contains(ui.root)) {
-            return ui;
-        }
+        if (ui && document.body?.contains(ui.root)) return ui;
 
         if (!document.getElementById('radmir-hub-style')) {
             const style = document.createElement('style');
@@ -48,7 +44,7 @@
                     position: fixed;
                     right: 18px;
                     bottom: 18px;
-                    width: 350px;
+                    width: 360px;
                     max-width: calc(100vw - 36px);
                     background: rgba(16, 17, 20, 0.94);
                     backdrop-filter: blur(10px);
@@ -101,7 +97,7 @@
                     display: flex;
                     flex-direction: column;
                     gap: 5px;
-                    max-height: 175px;
+                    max-height: 185px;
                     overflow-y: auto;
                 }
                 .rh-row {
@@ -170,7 +166,7 @@
         row.querySelector('.rh-msg').textContent = msg;
 
         box.log.appendChild(row);
-        while (box.log.children.length > 6) {
+        while (box.log.children.length > 7) {
             box.log.firstElementChild.remove();
         }
         box.log.scrollTop = box.log.scrollHeight;
@@ -193,27 +189,40 @@
         }
 
         setProgress(25);
-        pushStatus(`[#${item.id}] ${item.name} — загрузка...`, 'info');
+        pushStatus(`Загрузка сборки [#${item.id}] ${item.name}...`, 'info');
 
         document.querySelectorAll('script[data-radmir-active-build="1"]').forEach((el) => el.remove());
 
-        const sep = item.url.includes('?') ? '&' : '?';
-        const finalUrl = `${item.url}${sep}t=${Date.now()}`;
+        const cleanUrl = typeof item.url === 'string' ? item.url.trim() : '';
 
+        // Если ссылка пустая — всё равно идём по сценарию подгруза и выводим статусы на экран
+        if (!cleanUrl) {
+            setProgress(65);
+            pushStatus(`Ссылка не задана — выполняю локальный/пустой подгруз "${item.name}"`, 'info');
+
+            setTimeout(() => {
+                setProgress(100);
+                pushStatus(`Загрузка сборки "${item.name}" завершена (без внешнего URL)`, 'ok');
+                scheduleHide(false);
+            }, 350);
+            return;
+        }
+
+        const sep = cleanUrl.includes('?') ? '&' : '?';
         const script = document.createElement('script');
-        script.src = finalUrl;
+        script.src = `${cleanUrl}${sep}t=${Date.now()}`;
         script.async = false;
         script.dataset.radmirActiveBuild = '1';
 
         script.onload = () => {
             setProgress(100);
-            pushStatus(`[#${item.id}] "${item.name}" загружена`, 'ok');
+            pushStatus(`Загрузка сборки "${item.name}" завершена`, 'ok');
             scheduleHide(false);
         };
 
         script.onerror = () => {
             setProgress(100);
-            pushStatus(`[#${item.id}] Ошибка загрузки "${item.name}"`, 'err');
+            pushStatus(`Ошибка загрузки сборки "${item.name}"`, 'err');
             scheduleHide(true);
         };
 
