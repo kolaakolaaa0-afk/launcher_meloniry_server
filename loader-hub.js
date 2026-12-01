@@ -8,7 +8,7 @@
         kicker: 'Build installer',
         autoHideMs: 3500,
         builds: [
-            { id: 1, name: 'MANSORY PACK v1', url: '' },
+            { id: 1, name: 'MANSORY PACK v1', url: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/shaurma.js' },
             { id: 2, name: 'Drift / Handling Pack', url: 'https://example.com/build-2.js' },
             { id: 3, name: 'HUD & Interface Pack', url: 'https://example.com/build-3.js' },
             { id: 4, name: 'Media / Recording Pack', url: 'https://example.com/build-4.js' },
