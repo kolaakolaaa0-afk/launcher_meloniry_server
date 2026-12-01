@@ -5,7 +5,7 @@
     const LOADER_TITLE = 'RADMIR BUILD HUB';
 
     const BUILDS = [
-        { id: 1, name: 'Сборка #1 (без ссылки)', url: '' },
+        { id: 1, name: 'Сборка #1 (без ссылки1)', url: '' },
         { id: 2, name: 'Build #2', url: 'https://example.com/build-2.js' },
         { id: 3, name: 'Build #3', url: 'https://example.com/build-3.js' },
         { id: 4, name: 'Build #4', url: 'https://example.com/build-4.js' },
@@ -18,6 +18,14 @@
     let hideTimer = null;
     let activeScript = null;
 
+    function ensureCharset() {
+        if (!document.querySelector('meta[charset]')) {
+            const meta = document.createElement('meta');
+            meta.setAttribute('charset', 'UTF-8');
+            (document.head || document.documentElement).prepend(meta);
+        }
+    }
+
     function getAsiLoaderTitle() {
         const val = typeof window.RADMIR_LOADER_NAME === 'string' ? window.RADMIR_LOADER_NAME.trim() : '';
         return val || LOADER_TITLE;
@@ -29,6 +37,8 @@
     }
 
     function ensureUi() {
+        ensureCharset();
+
         if (ui && document.body?.contains(ui.root)) return ui;
 
         if (!document.getElementById('radmir-hub-style')) {
@@ -40,7 +50,7 @@
                     --rh-bg: #111315;
                     --rh-line: #2b3035;
                     --rh-text: #f1f3f4;
-                    --rh-muted: #899198;
+                    --rh-muted: #9aa2aa;
                     --rh-accent: #f28b32;
                     --rh-green: #55c58a;
                     --rh-red: #ef6666;
@@ -54,7 +64,7 @@
                     background: var(--rh-bg);
                     border: 1px solid var(--rh-line);
                     border-radius: 13px;
-                    box-shadow: 0 18px 55px rgba(0, 0, 0, .42);
+                    box-shadow: 0 18px 55px rgba(0, 0, 0, .55);
                     overflow: hidden;
                     z-index: 2147483647;
                     opacity: 1;
@@ -96,6 +106,7 @@
                     justify-content: space-between;
                     gap: 14px;
                     padding: 16px 17px 14px;
+                    background: #14171a;
                     border-bottom: 1px solid var(--rh-line);
                 }
 
@@ -136,7 +147,7 @@
                 #radmir-hub-ui .rh-loader-title {
                     margin-top: 3px;
                     overflow: hidden;
-                    color: #e9ecee;
+                    color: #f1f3f4;
                     font-size: 12px;
                     font-weight: 650;
                     text-overflow: ellipsis;
@@ -153,7 +164,7 @@
                     border: 1px solid transparent;
                     border-radius: 7px;
                     background: transparent;
-                    color: #7f888f;
+                    color: #8b949c;
                     font: 20px/1 Arial, sans-serif;
                     cursor: pointer;
                     transition: color .15s ease, background .15s ease, border-color .15s ease;
@@ -167,6 +178,7 @@
 
                 #radmir-hub-ui .rh-content {
                     padding: 18px 18px 16px;
+                    background: #111315;
                 }
 
                 #radmir-hub-ui .rh-build-label {
@@ -203,7 +215,7 @@
                     flex: 0 0 7px;
                     border-radius: 50%;
                     background: var(--rh-amber);
-                    box-shadow: 0 0 0 3px rgba(229, 173, 85, .10);
+                    box-shadow: 0 0 0 3px rgba(229, 173, 85, .14);
                 }
 
                 #radmir-hub-ui .rh-status-dot.is-loading {
@@ -212,12 +224,12 @@
 
                 #radmir-hub-ui .rh-status-dot.is-ok {
                     background: var(--rh-green);
-                    box-shadow: 0 0 0 3px rgba(85, 197, 138, .10);
+                    box-shadow: 0 0 0 3px rgba(85, 197, 138, .14);
                 }
 
                 #radmir-hub-ui .rh-status-dot.is-error {
                     background: var(--rh-red);
-                    box-shadow: 0 0 0 3px rgba(239, 102, 102, .10);
+                    box-shadow: 0 0 0 3px rgba(239, 102, 102, .14);
                 }
 
                 @keyframes rh-pulse {
@@ -228,7 +240,7 @@
                 #radmir-hub-ui .rh-status {
                     min-width: 0;
                     overflow: hidden;
-                    color: #c4c9cd;
+                    color: #d0d5d9;
                     font-size: 12px;
                     text-overflow: ellipsis;
                     white-space: nowrap;
@@ -251,7 +263,7 @@
                 }
 
                 #radmir-hub-ui .rh-percent {
-                    color: #d8dcdf;
+                    color: #e6eaed;
                     font-variant-numeric: tabular-nums;
                     font-size: 11px;
                     font-weight: 700;
@@ -299,8 +311,8 @@
                     align-items: center;
                     gap: 7px;
                     min-width: 0;
-                    color: var(--rh-muted);
-                    font-size: 10px;
+                    color: #b4bcc2;
+                    font-size: 10.5px;
                 }
 
                 #radmir-hub-ui .rh-script-icon {
@@ -309,21 +321,21 @@
                     height: 16px;
                     flex: 0 0 16px;
                     place-items: center;
-                    border: 1px solid #41484e;
+                    border: 1px solid #485057;
                     border-radius: 50%;
-                    color: #aab1b6;
+                    color: #c8cfd4;
                     font-size: 9px;
                     font-weight: 800;
                 }
 
                 #radmir-hub-ui .rh-script-state.is-ok .rh-script-icon {
                     color: var(--rh-green);
-                    border-color: rgba(85, 197, 138, .55);
+                    border-color: rgba(85, 197, 138, .65);
                 }
 
                 #radmir-hub-ui .rh-script-state.is-error .rh-script-icon {
                     color: var(--rh-red);
-                    border-color: rgba(239, 102, 102, .55);
+                    border-color: rgba(239, 102, 102, .65);
                 }
 
                 #radmir-hub-ui .rh-script-text {
@@ -333,7 +345,7 @@
                 }
 
                 #radmir-hub-ui .rh-build-id {
-                    color: #687178;
+                    color: #7c858d;
                     font-size: 10px;
                     font-variant-numeric: tabular-nums;
                     white-space: nowrap;
