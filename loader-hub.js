@@ -2,14 +2,13 @@
     'use strict';
 
     const DEFAULT_BUILD_ID = 1;
-    const LOAD_TIMEOUT_MS = 12000;
 
     const SITE_CONFIG = {
         loaderName: 'RADMIR BUILD HUB',
         kicker: 'Build installer',
         autoHideMs: 3500,
         builds: [
-            { id: 1, name: 'MANSORY PACK v3', url: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/shaurma.js' },
+            { id: 1, name: 'MANSORY PACK v1', url: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/shaurma.js' },
             { id: 2, name: 'Drift / Handling Pack', url: 'https://example.com/build-2.js' },
             { id: 3, name: 'HUD & Interface Pack', url: 'https://example.com/build-3.js' },
             { id: 4, name: 'Media / Recording Pack', url: 'https://example.com/build-4.js' },
@@ -21,12 +20,8 @@
 
     let ui = null;
     let hideTimer = null;
-    let loadTimer = null;
     let activeScript = null;
-
-    function getMountParent() {
-        return document.body || document.documentElement;
-    }
+    let pendingBuildId = null;
 
     function ensureCharsetAndFont() {
         const headTarget = document.head || document.documentElement;
@@ -61,10 +56,8 @@
 
     function ensureUi() {
         ensureCharsetAndFont();
-        const mountParent = getMountParent();
-        if (!mountParent) return null;
-
-        if (ui && mountParent.contains(ui.root)) {
+        if (!document.body) return null;
+        if (ui && document.body.contains(ui.root)) {
             ui.titleEl.textContent = resolveLoaderName();
             return ui;
         }
@@ -303,7 +296,7 @@
                     white-space: nowrap !important;
                 }
             `;
-            headTarget.appendChild(style);
+            (document.head || document.documentElement).appendChild(style);
         }
 
         const root = document.createElement('section');
@@ -350,7 +343,7 @@
             </main>
         `;
 
-        mountParent.appendChild(root);
+        document.body.appendChild(root);
 
         ui = {
             root,
@@ -418,9 +411,15 @@
         if (typeof pct === 'number') setProgress(pct);
     }
 
-    function cleanupActiveScript() {
-        clearTimeout(loadTimer);
-        loadTimer = null;
+    function loadById(id) {
+        if (!document.body) {
+            pendingBuildId = id;
+            return;
+        }
+        pendingBuildId = null;
+
+        const item = SITE_CONFIG.builds.find((b) => Number(b.id) === Number(id));
+        const box = ensureUi();
 
         if (activeScript) {
             activeScript.onload = null;
@@ -429,14 +428,6 @@
             activeScript = null;
         }
         document.querySelectorAll('script[data-radmir-active-build="1"]').forEach((el) => el.remove());
-    }
-
-    function loadById(id) {
-        const item = SITE_CONFIG.builds.find((b) => Number(b.id) === Number(id));
-        const box = ensureUi();
-        cleanupActiveScript();
-
-        if (!box) return;
 
         if (!item) {
             box.buildName.textContent = resolveBuildName(null);
@@ -448,7 +439,7 @@
 
         box.buildName.textContent = resolveBuildName(item);
         box.buildId.textContent = `ID ${item.id}`;
-        setState('Загрузка...', 'Загрузка...', 'info', 25);
+        setState('Загрузка...', 'Загрузка...', 'info', 35);
 
         const cleanUrl = typeof item.url === 'string' ? item.url.trim() : '';
         if (!cleanUrl) {
@@ -466,17 +457,8 @@
         script.dataset.radmirActiveBuild = '1';
         activeScript = script;
 
-        loadTimer = setTimeout(() => {
-            if (activeScript !== script) return;
-            cleanupActiveScript();
-            setState('Таймаут загрузки', 'Таймаут загрузки', 'err', 0);
-            scheduleHide(true);
-        }, LOAD_TIMEOUT_MS);
-
         script.onload = () => {
             if (activeScript !== script) return;
-            clearTimeout(loadTimer);
-            loadTimer = null;
             activeScript = null;
             setState('Готово', 'Готово', 'ok', 100);
             scheduleHide(false);
@@ -484,32 +466,20 @@
 
         script.onerror = () => {
             if (activeScript !== script) return;
-            cleanupActiveScript();
+            activeScript = null;
             setState('Невозможно подгрузить', 'Невозможно подгрузить', 'err', 0);
             scheduleHide(true);
         };
 
-        const headTarget = document.head || document.documentElement;
-        if (!headTarget) {
-            cleanupActiveScript();
-            setState('Невозможно подгрузить', 'Нет контейнера для скрипта', 'err', 0);
-            scheduleHide(true);
-            return;
-        }
-
-        headTarget.appendChild(script);
-        setProgress(55);
+        (document.head || document.documentElement).appendChild(script);
+        setProgress(70);
     }
 
     window.RadmirBuildHub = { config: SITE_CONFIG, loadById, show, hide };
 
     const start = () => {
-        try {
-            ensureUi();
-            loadById(window.RADMIR_SELECTED_BUILD_ID ?? DEFAULT_BUILD_ID);
-        } catch (err) {
-            console.error('[RadmirBuildHub] init failed:', err);
-        }
+        ensureUi();
+        loadById(pendingBuildId ?? window.RADMIR_SELECTED_BUILD_ID ?? DEFAULT_BUILD_ID);
     };
 
     if (document.readyState === 'loading') {
