@@ -7,6 +7,8 @@
     const STYLE_ID = "radmir-old-hud-styles";
     const HUD_ID = "hud";
     const assets = window.loaderModuleHudAssets || {};
+    let lastSnapshot = "";
+    let reportedInterfaceError = false;
 
     function ensureStyleLinkOrFallback() {
         const hasExternalCss = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
@@ -16,9 +18,10 @@
         const style = document.createElement("style");
         style.id = STYLE_ID;
         style.textContent = `
-            .hidden { display: none !important; }
-            .old-hud { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 10; transition: opacity 0.25s ease; }
+            .old-hud .hidden { display: none !important; }
+            #hud.old-hud { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 10; transition: opacity 0.25s ease; }
             .old-hud.hidden { display: block !important; opacity: 0; visibility: hidden; }
+            body.radmir-old-hud-active #app .hud-radmir-info { display: none !important; }
         `;
         (document.head || document.documentElement).appendChild(style);
     }
@@ -28,7 +31,7 @@
 
         const wrapper = document.createElement("div");
         wrapper.innerHTML = `
-            <div class="old-hud" id="hud">
+            <div class="old-hud hidden" id="hud">
                 <div class="old-top">
                     <div class="old-logo">
                         <img id="serverLogo" src="" alt="Server logo">
@@ -225,14 +228,88 @@
         toggleFreeze,
         toggleWeapon,
         toggleHud,
-        resetHud
+        resetHud,
+        dispose() {
+            clearInterval(window.__radmirOldHudTimer);
+            window.__radmirOldHudTimer = null;
+            document.body.classList.remove("radmir-old-hud-active");
+            document.getElementById(HUD_ID)?.remove();
+            document.getElementById(STYLE_ID)?.remove();
+        }
     };
+
+    function setVisible(id, visible) {
+        const element = document.getElementById(id);
+        if (element) element.classList.toggle("hidden", !visible);
+    }
+
+    function setText(id, value) {
+        const element = document.getElementById(id);
+        if (element) element.textContent = String(value);
+    }
+
+    function syncGameHud() {
+        if (typeof window.interface !== "function") return;
+        let gameHud;
+        try {
+            gameHud = window.interface("Hud");
+        } catch (error) {
+            if (!reportedInterfaceError) {
+                console.warn("[RadmirOldHud] Waiting for game HUD:", error);
+                reportedInterfaceError = true;
+            }
+            document.body.classList.remove("radmir-old-hud-active");
+            setVisible(HUD_ID, false);
+            lastSnapshot = "";
+            return;
+        }
+        if (!gameHud || !gameHud.info) {
+            document.body.classList.remove("radmir-old-hud-active");
+            setVisible(HUD_ID, false);
+            lastSnapshot = "";
+            return;
+        }
+
+        const info = gameHud.info;
+        const values = [info.show, info.showBars, info.health, info.armour, info.hunger, info.breath,
+            info.money, info.wanted, info.weapon, info.ammoInClip, info.totalAmmo, info.isShowFreeze,
+            info.freeze, gameHud.server, gameHud.bonus, gameHud.radar?.greenZone];
+        const snapshot = JSON.stringify(values);
+        if (snapshot === lastSnapshot && document.body.classList.contains("radmir-old-hud-active")) return;
+        lastSnapshot = snapshot;
+
+        setStat("hp", info.health);
+        setStat("armour", info.armour);
+        setStat("hunger", info.hunger);
+        setStat("breath", info.breath);
+        setMoney(info.money);
+        setWanted(info.wanted);
+        setVisible(HUD_ID, Boolean(info.show));
+        setVisible("breath", Number(info.breath) < 99);
+        setVisible("freeze", Boolean(info.isShowFreeze));
+        setVisible("greenZone", Boolean(gameHud.radar?.greenZone));
+        setVisible("bonus", Number(gameHud.bonus) > 1);
+        setVisible("weapon", Boolean(info.showBars));
+        setText("freezeValue", `${info.freeze}%`);
+        setText("ammoClip", info.ammoInClip);
+        setText("ammoTotal", info.totalAmmo);
+        setText("bonus", `x${gameHud.bonus}`);
+        setImage("serverLogo", assets.logo?.[gameHud.server]);
+        setImage("weaponIcon", assets.weapon?.[info.weapon]);
+        const ammo = document.querySelector("#hud .old-weapon__ammo");
+        if (ammo) ammo.classList.toggle("hidden", Number(info.weapon) < 16);
+        const bars = document.querySelector("#hud .old-params__content");
+        if (bars) bars.classList.toggle("hidden", !info.showBars);
+        document.body.classList.add("radmir-old-hud-active");
+    }
 
     function init() {
         ensureStyleLinkOrFallback();
         injectMarkup();
         loadAssets();
-        setWanted(3);
+        if (window.__radmirOldHudTimer) clearInterval(window.__radmirOldHudTimer);
+        syncGameHud();
+        window.__radmirOldHudTimer = setInterval(syncGameHud, 250);
     }
 
     if (document.readyState === "loading") {
