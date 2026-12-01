@@ -30,7 +30,7 @@
                 cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/hud-shaurma-chez.css',
                 urls: [
                     'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/image-shaurma-chez.js',
-                    'https://raw.githubusercontent.com/kolaakolaaa0-afk/shaurma-work-mansory/refs/heads/main/hud-shaurma-chez.js'
+                    'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/hud-shaurma-chez.js'
                 ]
             },
             {
@@ -59,8 +59,9 @@
 
     const FONT_STACK = '"Noto Sans", "Roboto", "Segoe UI", "Arial", sans-serif';
     const stagedAssets = window.RADMIR_ASI_ASSETS;
-    if (stagedAssets && stagedAssets.buildId === 1) {
-        SITE_CONFIG.builds[0].urls = stagedAssets.urls;
+    if (stagedAssets) {
+        const stagedBuild = SITE_CONFIG.builds.find((b) => Number(b.id) === Number(stagedAssets.buildId));
+        if (stagedBuild) stagedBuild.urls = stagedAssets.urls;
     }
 
     let ui = null;
