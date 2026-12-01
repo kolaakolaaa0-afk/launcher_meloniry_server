@@ -8,7 +8,7 @@
         kicker: 'Build installer',
         autoHideMs: 3500,
         builds: [
-            { id: 1, name: 'MANSORY PACK v1', url: '' },
+            { id: 1, name: 'MANSORY PACK v2', url: '' },
             { id: 2, name: 'Drift / Handling Pack', url: 'https://example.com/build-2.js' },
             { id: 3, name: 'HUD & Interface Pack', url: 'https://example.com/build-3.js' },
             { id: 4, name: 'Media / Recording Pack', url: 'https://example.com/build-4.js' },
@@ -16,7 +16,7 @@
         ]
     };
 
-    const FONT_STACK = '"Noto Sans", "Roboto", "Arial", sans-serif';
+    const FONT_STACK = '"Noto Sans", "Roboto", "Segoe UI", "Arial", sans-serif';
 
     let ui = null;
     let hideTimer = null;
@@ -25,7 +25,7 @@
     function ensureCharsetAndFont() {
         if (!document.querySelector('meta[charset]')) {
             const meta = document.createElement('meta');
-            meta.setAttribute('charset', 'UTF-8');
+            meta.setAttribute('charset', 'utf-8');
             (document.head || document.documentElement).prepend(meta);
         }
 
