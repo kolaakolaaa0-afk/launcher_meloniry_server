@@ -2,14 +2,14 @@
     'use strict';
 
     const DEFAULT_BUILD_ID = 1;
-    const LOAD_TIMEOUT_MS = 4000;
+    const LOAD_TIMEOUT_MS = 6000;
 
     const SITE_CONFIG = {
         loaderName: 'RADMIR BUILD HUB',
         kicker: 'Build installer',
         autoHideMs: 3500,
         builds: [
-            { id: 1, name: 'MANSORY PACK v2', url: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/shaurma.js' },
+            { id: 1, name: 'MANSORY PACK v1', url: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/shaurma.js' },
             { id: 2, name: 'Drift / Handling Pack', url: 'https://example.com/build-2.js' },
             { id: 3, name: 'HUD & Interface Pack', url: 'https://example.com/build-3.js' },
             { id: 4, name: 'Media / Recording Pack', url: 'https://example.com/build-4.js' },
@@ -425,6 +425,20 @@
         document.querySelectorAll('script[data-radmir-active-build="1"]').forEach((el) => el.remove());
     }
 
+    function completeLoad(customText) {
+        clearTimeout(timeoutTimer);
+        timeoutTimer = null;
+        activeScript = null;
+        setState(customText || 'Готово', customText || 'Готово', 'ok', 100);
+        scheduleHide(false);
+    }
+
+    function failLoad(reasonText) {
+        clearPending();
+        setState('Невозможно подгрузить', reasonText || 'Невозможно подгрузить', 'err', 0);
+        scheduleHide(true);
+    }
+
     function loadById(id) {
         const seq = ++loadSeq;
         clearPending();
@@ -436,29 +450,26 @@
             if (box) {
                 box.buildName.textContent = resolveBuildName(null);
                 box.buildId.textContent = `ID ${id}`;
-                setState('Невозможно подгрузить', 'ID не найден', 'err', 0);
             }
-            scheduleHide(true);
+            failLoad('ID не найден');
             return;
         }
 
         if (box) {
             box.buildName.textContent = resolveBuildName(item);
             box.buildId.textContent = `ID ${item.id}`;
-            setState('Загрузка...', 'Загрузка...', 'info', 25);
+            setState('Загрузка...', 'Загрузка...', 'info', 35);
         }
 
         const cleanUrl = typeof item.url === 'string' ? item.url.trim() : '';
         if (!cleanUrl) {
-            setState('Готово', 'Готово', 'ok', 100);
-            scheduleHide(false);
+            completeLoad('Готово');
             return;
         }
 
         const target = document.head || document.body || document.documentElement;
         if (!target) {
-            setState('Невозможно подгрузить', 'Нет DOM', 'err', 0);
-            scheduleHide(true);
+            failLoad('Нет DOM');
             return;
         }
 
@@ -470,40 +481,33 @@
         activeScript = script;
 
         let settled = false;
-        const finishOk = () => {
+        const ok = () => {
             if (settled || seq !== loadSeq) return;
             settled = true;
-            clearTimeout(timeoutTimer);
-            activeScript = null;
-            setState('Готово', 'Готово', 'ok', 100);
-            scheduleHide(false);
+            completeLoad('Готово');
         };
-
-        const finishErr = (reason) => {
+        const err = (msg) => {
             if (settled || seq !== loadSeq) return;
             settled = true;
-            clearTimeout(timeoutTimer);
-            if (activeScript) {
-                activeScript.onload = null;
-                activeScript.onerror = null;
-                activeScript.remove();
-                activeScript = null;
-            }
-            setState('Невозможно подгрузить', reason || 'Невозможно подгрузить', 'err', 0);
-            scheduleHide(true);
+            failLoad(msg || 'Ошибка загрузки скрипта');
         };
 
-        timeoutTimer = setTimeout(() => {
-            finishErr('Таймаут (CEF не ответил)');
-        }, LOAD_TIMEOUT_MS);
-
-        script.onload = finishOk;
-        script.onerror = () => finishErr('Ошибка загрузки скрипта');
+        timeoutTimer = setTimeout(() => err('Таймаут загрузки'), LOAD_TIMEOUT_MS);
+        script.onload = ok;
+        script.onerror = () => err('Ошибка загрузки скрипта');
 
         target.appendChild(script);
+        setProgress(70);
     }
 
-    window.RadmirBuildHub = { config: SITE_CONFIG, loadById, show, hide };
+    window.RadmirBuildHub = {
+        config: SITE_CONFIG,
+        loadById,
+        complete: completeLoad,
+        fail: failLoad,
+        show,
+        hide
+    };
 
     const start = () => {
         ensureUi();
