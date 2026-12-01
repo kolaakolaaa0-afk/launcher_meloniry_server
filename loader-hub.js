@@ -58,6 +58,10 @@
     };
 
     const FONT_STACK = '"Noto Sans", "Roboto", "Segoe UI", "Arial", sans-serif';
+    const stagedAssets = window.RADMIR_ASI_ASSETS;
+    if (stagedAssets && stagedAssets.buildId === 1) {
+        SITE_CONFIG.builds[0].urls = stagedAssets.urls;
+    }
 
     let ui = null;
     let hideTimer = null;
@@ -103,6 +107,14 @@
         const entry = ensureBuildCssEntry(build.id);
         if (entry.css) return Promise.resolve(entry.css);
         if (entry.promise) return entry.promise;
+        if (stagedAssets && Number(build.id) === stagedAssets.buildId) {
+            if (typeof stagedAssets.css !== 'string' || !stagedAssets.css.trim()) {
+                return Promise.reject(new Error('ASI CSS not loaded'));
+            }
+            entry.css = stagedAssets.css;
+            syncReplacedLinksForCurrentBuild();
+            return Promise.resolve(entry.css);
+        }
 
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), LOAD_TIMEOUT_MS);
@@ -736,8 +748,9 @@
 
         clearTimeout(timeoutTimer);
         let settled = false;
+        const localScript = stagedAssets && stagedAssets.urls.includes(cleanUrl);
 
-        if (!isCss) {
+        if (!isCss && !localScript) {
             timeoutTimer = setTimeout(() => {
                 if (settled || seq !== loadSeq) return;
                 settled = true;
@@ -769,9 +782,14 @@
             return;
         }
 
-        const el = document.createElement('link');
-        el.rel = 'stylesheet';
-        el.href = finalUrl;
+        const el = document.createElement(isCss ? 'link' : 'script');
+        if (isCss) {
+            el.rel = 'stylesheet';
+            el.href = finalUrl;
+        } else {
+            el.src = finalUrl;
+            el.async = false;
+        }
         el.dataset.radmirActiveBuild = '1';
         activeElement = el;
 
