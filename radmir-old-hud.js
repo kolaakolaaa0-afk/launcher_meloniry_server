@@ -245,7 +245,7 @@
             return;
         }
         reportedMoneyError = false;
-        digits = digits.replace(/^0+(?=\d)/, "").padStart(7, "0");
+        digits = digits.replace(/^0+(?=\d)/, "");
         const moneyEl = document.querySelector("#hud.old-hud #radmir-old-money");
         if (moneyEl) moneyEl.textContent = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
     }
