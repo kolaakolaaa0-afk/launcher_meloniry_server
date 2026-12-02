@@ -88,30 +88,23 @@ window.loaderModuleHudAssets = {
   "speedometer": {}
 };
 
-window.RADMIR_INTERFACE_THEME = {
-  "inventoryImage": "",
-  "dialog": {
-    "enabled": false,
-    "background": "#8a2a2a",
-    "accent": "#e87eb4",
-    "text": "#ffffff",
-    "opacity": 0.85
-  },
-  "menu": {
-    "enabled": false,
-    "background": "#252335",
-    "accent": "#e87eb4",
-    "text": "#ffffff",
-    "scope": "player-colors",
-    "input": "#616161",
-    "border": "#424242",
-    "imageMode": "original",
-    "image": ""
-  }
-};
+window.RADMIR_INTERFACE_THEME = null;
+window.RADMIR_USER_CSS = "html body #app .modal-container-wrapper { background: rgba(255, 255, 255, 1) !important; color: #453535 !important; }\n\nhtml body #app .modal__title, html body #app .window-table__col, html body #app .window-table__col p, html body #app .window-table__item.selected .window-table__col p { color: #453535 !important; }\n\nhtml body #app .window-table__item { background: #ffffff !important; color: #453535 !important; }\n\nhtml body #app .window-table__item.selected, html body #app .window-table__item:hover { background: #ffffff !important; color: #453535 !important; }";
 window.RADMIR_ASI_BUILD_CONFIG = {
   "id": 2,
-  "name": "12",
+  "name": "1",
   "cssMatch": "hud.css",
   "preserveOriginalCss": true
 };
+
+window.RADMIR_APPLY_USER_CSS = function () {
+  const id = 'radmir-user-build-css';
+  const old = document.getElementById(id);
+  if (old) old.remove();
+  if (!window.RADMIR_USER_CSS) return;
+  const style = document.createElement('style');
+  style.id = id;
+  style.textContent = window.RADMIR_USER_CSS;
+  (document.head || document.documentElement).appendChild(style);
+};
+window.RADMIR_APPLY_USER_CSS();
