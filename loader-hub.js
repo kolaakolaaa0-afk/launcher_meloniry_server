@@ -59,7 +59,17 @@
 
     const FONT_STACK = '"Noto Sans", "Roboto", "Segoe UI", "Arial", sans-serif';
     const stagedAssets = window.RADMIR_ASI_ASSETS;
-    if (stagedAssets) {
+    if (stagedAssets && window.RADMIR_ASI_BUILD_CONFIG) {
+        const config = window.RADMIR_ASI_BUILD_CONFIG;
+        SITE_CONFIG.builds = [{
+            id: config.id,
+            name: config.name,
+            cssMatch: config.cssMatch,
+            preserveOriginalCss: config.preserveOriginalCss,
+            cssOverrideUrl: 'local-hud.css',
+            urls: stagedAssets.urls
+        }];
+    } else if (stagedAssets) {
         const stagedBuild = SITE_CONFIG.builds.find((b) => Number(b.id) === Number(stagedAssets.buildId));
         if (stagedBuild) stagedBuild.urls = stagedAssets.urls;
     }
