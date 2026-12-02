@@ -5,10 +5,12 @@
     window.__radmirOldHudLoaded = true;
 
     const STYLE_ID = "radmir-old-hud-styles";
+    const THEME_STYLE_ID = "radmir-interface-theme";
     const HUD_ID = "hud";
     const assets = window.loaderModuleHudAssets || {};
     let lastSnapshot = "";
     let reportedInterfaceError = false;
+    let reportedMoneyError = false;
 
     function ensureStyleLinkOrFallback() {
         const hasExternalCss = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
@@ -23,6 +25,65 @@
             .old-hud.hidden { display: block !important; opacity: 0; visibility: hidden; }
             body.radmir-old-hud-active #app .hud-radmir-info { display: none !important; }
         `;
+        (document.head || document.documentElement).appendChild(style);
+    }
+
+    function applyInterfaceTheme() {
+        document.getElementById(THEME_STYLE_ID)?.remove();
+        const theme = window.RADMIR_INTERFACE_THEME;
+        if (!theme) return;
+        let css = "";
+        for (const type of ["dialog", "menu"]) {
+            const colors = theme[type];
+            if (!colors || !colors.enabled) continue;
+            if (![colors.background, colors.accent, colors.text].every(value => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value))) {
+                console.error(`[RadmirOldHud] Invalid ${type} colors.`);
+                continue;
+            }
+            if (type === "dialog") {
+                const opacity = colors.opacity === undefined ? 1 : colors.opacity;
+                if (typeof opacity !== "number" || !Number.isFinite(opacity) || opacity < 0 || opacity > 1) { console.error("[RadmirOldHud] Invalid dialog opacity."); continue; }
+                const rgb = colors.background.match(/[0-9a-f]{2}/gi).map(value => parseInt(value, 16));
+                css += `
+                    html body #app .modal-container-wrapper { background: rgba(${rgb.join(", ")}, ${opacity}) !important; color: ${colors.text} !important; }
+                    html body #app .modal__title, html body #app .window-table__col, html body #app .window-table__col p, html body #app .window-table__item.selected .window-table__col p { color: ${colors.text} !important; }
+                    html body #app .window-table__item { background: ${colors.background} !important; color: ${colors.text} !important; }
+                    html body #app .window-table__item.selected, html body #app .window-table__item:hover { background: ${colors.accent} !important; color: ${colors.text} !important; }
+                `;
+            } else if (colors.scope === "player-colors") {
+                if (typeof colors.input !== "string" || !/^#[0-9a-f]{6}$/i.test(colors.input)) { console.error("[RadmirOldHud] Invalid player input color."); continue; }
+                css += `
+                    html body #app .input-field { background: ${colors.input} !important; }
+                    html body #app .player-interaction__title, html body .player-interaction__title_active { color: ${colors.text} !important; }
+                `;
+            } else {
+                const input = colors.input === undefined ? colors.background : colors.input;
+                const border = colors.border === undefined ? colors.accent : colors.border;
+                if (![input, border].every(value => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value))) { console.error("[RadmirOldHud] Invalid menu colors."); continue; }
+                css += `
+                    html body #app .input-field { background: ${input} !important; }
+                    html body #app .player-interaction__inner { border-color: ${border} !important; }
+                    html body #app .info-card, html body #app .info-card__data { background: ${colors.background} !important; color: ${colors.text} !important; }
+                    html body #app .admin-menu__item.active, html body #app .admin-menu__item.active:hover, html body #app .admin-bottom__tabs .tab.active, html body #app .admin-bottom__tabs .tab:hover, html body #app .player-interaction-favorite:hover { background: ${colors.accent} !important; color: ${colors.text} !important; }
+                    html body #app .admin-menu__item.active .text, html body #app .admin-menu__item.active:hover .text, html body #app .player-interaction__title, html body .player-interaction__title_active, html body #app .info-card .text { color: ${colors.text} !important; }
+                    html body #app .admin-menu__item.active svg { fill: ${colors.text} !important; }
+                `;
+                if (colors.imageMode === "none") css += `html body #app .player-interaction__inner { background-image: none !important; }`;
+                else if (colors.imageMode === "custom") {
+                    if (typeof colors.image === "string" && /^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(colors.image)) css += `html body #app .player-interaction__inner { background-image: url("${colors.image}") !important; }`;
+                    else console.error("[RadmirOldHud] Invalid player menu image.");
+                } else if (colors.imageMode !== undefined && colors.imageMode !== "original") console.error("[RadmirOldHud] Invalid player menu image mode.");
+            }
+        }
+        if (theme.inventoryImage) {
+            if (typeof theme.inventoryImage === "string" && /^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(theme.inventoryImage)) {
+                css += `html body #app .inventory-main, html body #app .inventory-extra__container { background-image: url("${theme.inventoryImage}") !important; background-size: cover !important; background-position: center !important; }`;
+            } else console.error("[RadmirOldHud] Invalid inventory image.");
+        }
+        if (!css) return;
+        const style = document.createElement("style");
+        style.id = THEME_STYLE_ID;
+        style.textContent = css;
         (document.head || document.documentElement).appendChild(style);
     }
 
@@ -41,7 +102,7 @@
                         <div class="old-params">
                             <div class="old-money">
                                 <img id="cashIcon" src="" alt="">
-                                <span id="money">2.000.000</span>
+                                <span id="radmir-old-money">2.000.000</span>
                             </div>
                             <div class="old-params__content">
                                 <div class="old-param health">
@@ -170,11 +231,23 @@
     }
 
     function setMoney(value) {
-        const amount = Math.max(0, Number(value) || 0);
-        const moneyEl = document.getElementById("money");
-        if (moneyEl) {
-            moneyEl.textContent = amount.toLocaleString("ru-RU").replace(/\s/g, ".");
+        let digits;
+        if (typeof value === "number" && Number.isSafeInteger(value)) {
+            digits = String(Math.max(0, value));
+        } else if (typeof value === "string") {
+            const text = value.trim();
+            if (/^\d+$/.test(text)) digits = text;
+            else if (/^\d{1,3}(?:[.\s,]\d{3})+$/.test(text)) digits = text.replace(/[.\s,]/g, "");
         }
+        if (digits === undefined) {
+            if (!reportedMoneyError) console.warn("[RadmirOldHud] Invalid money value:", value);
+            reportedMoneyError = true;
+            return;
+        }
+        reportedMoneyError = false;
+        digits = digits.replace(/^0+(?=\d)/, "").padStart(7, "0");
+        const moneyEl = document.querySelector("#hud.old-hud #radmir-old-money");
+        if (moneyEl) moneyEl.textContent = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
     }
 
     function toggleBonus() {
@@ -235,6 +308,7 @@
             document.body.classList.remove("radmir-old-hud-active");
             document.getElementById(HUD_ID)?.remove();
             document.getElementById(STYLE_ID)?.remove();
+            document.getElementById(THEME_STYLE_ID)?.remove();
         }
     };
 
@@ -305,6 +379,7 @@
 
     function init() {
         ensureStyleLinkOrFallback();
+        applyInterfaceTheme();
         injectMarkup();
         loadAssets();
         if (window.__radmirOldHudTimer) clearInterval(window.__radmirOldHudTimer);
