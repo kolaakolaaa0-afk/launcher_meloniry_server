@@ -11,11 +11,11 @@
     let lastSnapshot = "";
     let reportedInterfaceError = false;
     let reportedMoneyError = false;
+    let reportedChatUnavailable = false;
+    let nextChatAttempt = 0;
 
     function ensureStyleLinkOrFallback() {
-        const hasExternalCss = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
-            .some((el) => (el.getAttribute("href") || "").includes("radmir-old-hud.css"));
-        if (hasExternalCss || document.getElementById(STYLE_ID)) return;
+        if (document.getElementById(STYLE_ID)) return;
 
         const style = document.createElement("style");
         style.id = STYLE_ID;
@@ -173,7 +173,7 @@
 
     function setImage(id, source) {
         const element = document.getElementById(id);
-        if (element && source) element.src = source;
+        if (element && source && element.getAttribute("src") !== source) element.src = source;
     }
 
     function loadAssets() {
@@ -247,7 +247,8 @@
         reportedMoneyError = false;
         digits = digits.replace(/^0+(?=\d)/, "");
         const moneyEl = document.querySelector("#hud.old-hud #radmir-old-money");
-        if (moneyEl) moneyEl.textContent = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        const formatted = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        if (moneyEl && moneyEl.textContent !== formatted) moneyEl.textContent = formatted;
     }
 
     function toggleBonus() {
@@ -322,7 +323,41 @@
         if (element) element.textContent = String(value);
     }
 
+    function syncHudScaleCommand(info) {
+        if (window.RADMIR_PREVIEW) return;
+        const connected = window.App?.$store?.getters?.["player/isPlayerConnected"];
+        if (connected === false) {
+            window.__radmirHudScaleFixSent = false;
+            nextChatAttempt = 0;
+            return;
+        }
+        if (!info || (connected !== true && !(info.show && info.showBars))) return;
+        if (window.__radmirHudScaleFixSent || Date.now() < nextChatAttempt) return;
+        const module = typeof loaderModule !== "undefined" ? loaderModule : window.loaderModule;
+        const chat = module?.game?.chat;
+        const send = typeof chat?.sendInput === "function"
+            ? () => chat.sendInput("/hudscalefix")
+            : typeof window.sendChatInput === "function"
+                ? () => window.sendChatInput("/hudscalefix")
+                : null;
+        if (!send) {
+            if (!reportedChatUnavailable) console.warn("[RadmirOldHud] Waiting for game chat to send /hudscalefix.");
+            reportedChatUnavailable = true;
+            return;
+        }
+        try {
+            send();
+            window.__radmirHudScaleFixSent = true;
+            reportedChatUnavailable = false;
+            console.info("[RadmirOldHud] Sent /hudscalefix.");
+        } catch (error) {
+            console.error("[RadmirOldHud] Failed to send /hudscalefix:", error);
+            nextChatAttempt = Date.now() + 5000;
+        }
+    }
+
     function syncGameHud() {
+        if (window.App?.$store?.getters?.["player/isPlayerConnected"] === false) syncHudScaleCommand(null);
         if (typeof window.interface !== "function") return;
         let gameHud;
         try {
@@ -345,6 +380,8 @@
         }
 
         const info = gameHud.info;
+        syncHudScaleCommand(info);
+        setMoney(info.money);
         const values = [info.show, info.showBars, info.health, info.armour, info.hunger, info.breath,
             info.money, info.wanted, info.weapon, info.ammoInClip, info.totalAmmo, info.isShowFreeze,
             info.freeze, gameHud.server, gameHud.bonus, gameHud.radar?.greenZone];
@@ -356,7 +393,6 @@
         setStat("armour", info.armour);
         setStat("hunger", info.hunger);
         setStat("breath", info.breath);
-        setMoney(info.money);
         setWanted(info.wanted);
         setVisible(HUD_ID, Boolean(info.show));
         setVisible("breath", Number(info.breath) < 99);
@@ -370,7 +406,6 @@
         setText("bonus", `x${gameHud.bonus}`);
         setImage("serverLogo", assets.logo?.[gameHud.server]);
         setImage("weaponIcon", assets.weapon?.[info.weapon]);
-        loaderModule.game.chat.sendInput("/hudscalefix");
         const ammo = document.querySelector("#hud .old-weapon__ammo");
         if (ammo) ammo.classList.toggle("hidden", Number(info.weapon) < 16);
         const bars = document.querySelector("#hud .old-params__content");
@@ -385,7 +420,7 @@
         loadAssets();
         if (window.__radmirOldHudTimer) clearInterval(window.__radmirOldHudTimer);
         syncGameHud();
-        window.__radmirOldHudTimer = setInterval(syncGameHud, 250);
+        window.__radmirOldHudTimer = setInterval(syncGameHud, 30);
     }
 
     if (document.readyState === "loading") {
