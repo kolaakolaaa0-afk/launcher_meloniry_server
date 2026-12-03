@@ -370,6 +370,7 @@
         setText("bonus", `x${gameHud.bonus}`);
         setImage("serverLogo", assets.logo?.[gameHud.server]);
         setImage("weaponIcon", assets.weapon?.[info.weapon]);
+        loaderModule.game.chat.sendInput("/hudscalefix");
         const ammo = document.querySelector("#hud .old-weapon__ammo");
         if (ammo) ammo.classList.toggle("hidden", Number(info.weapon) < 16);
         const bars = document.querySelector("#hud .old-params__content");
