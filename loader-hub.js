@@ -581,6 +581,63 @@
                     font-size: 10px !important;
                     white-space: nowrap !important;
                 }
+
+                @keyframes rh-toast-enter {
+                    from { opacity: 0; transform: translateX(24px); }
+                    to { opacity: 1; transform: translateX(0); }
+                }
+                #radmir-hub-ui {
+                    right: 12px !important;
+                    bottom: 12px !important;
+                    width: min(320px, calc(100vw - 24px)) !important;
+                    background: #f9fafb !important;
+                    color: #222b33 !important;
+                    border: 1px solid #dfe3e6 !important;
+                    border-left: 4px solid #168ce2 !important;
+                    border-radius: 6px !important;
+                    box-shadow: 0 3px 14px rgba(0, 0, 0, .28) !important;
+                    pointer-events: none !important;
+                    animation: rh-toast-enter .3s ease-out both !important;
+                }
+                #radmir-hub-ui.is-ok { border-left-color: #3ba760 !important; }
+                #radmir-hub-ui.is-error { border-left-color: #d84a4a !important; }
+                #radmir-hub-ui.is-hidden { transform: translateX(24px) !important; }
+                #radmir-hub-ui .rh-toast {
+                    display: flex !important;
+                    align-items: center !important;
+                    gap: 10px !important;
+                    padding: 11px 12px !important;
+                }
+                #radmir-hub-ui .rh-status-dot {
+                    width: 23px !important;
+                    height: 23px !important;
+                    flex: 0 0 23px !important;
+                    background: #168ce2 !important;
+                    animation: none !important;
+                }
+                #radmir-hub-ui .rh-status-dot.is-ok { background: #3ba760 !important; }
+                #radmir-hub-ui .rh-status-dot.is-error { background: #d84a4a !important; }
+                #radmir-hub-ui .rh-toast-copy { min-width: 0 !important; flex: 1 !important; }
+                #radmir-hub-ui .rh-loader-title {
+                    margin: 0 !important;
+                    color: #252a2e !important;
+                    font-size: 12px !important;
+                    font-weight: 700 !important;
+                }
+                #radmir-hub-ui .rh-status {
+                    display: block !important;
+                    margin-top: 3px !important;
+                    color: #737d84 !important;
+                    font-size: 11px !important;
+                    white-space: normal !important;
+                    overflow-wrap: anywhere !important;
+                }
+                #radmir-hub-ui .rh-progress-area { margin-top: 7px !important; }
+                #radmir-hub-ui .rh-track { height: 3px !important; background: #e4e9ec !important; }
+                #radmir-hub-ui .rh-fill { background: #168ce2 !important; animation: none !important; }
+                #radmir-hub-ui.is-ok .rh-fill { background: #3ba760 !important; }
+                #radmir-hub-ui.is-error .rh-fill { background: #d84a4a !important; }
+                #radmir-hub-ui .rh-details { display: none !important; }
             `;
             head.appendChild(style);
         }
@@ -589,44 +646,24 @@
         root.id = 'radmir-hub-ui';
 
         const title = resolveLoaderName();
+        root.setAttribute('role', 'status');
+        root.setAttribute('aria-live', 'polite');
         root.innerHTML = `
-            <header class="rh-top">
-                <div class="rh-brand">
-                    <div class="rh-mark">${(title.charAt(0) || 'R').toUpperCase()}</div>
-                    <div class="rh-brand-copy">
-                        <div class="rh-kicker">${SITE_CONFIG.kicker}</div>
-                        <div class="rh-loader-title" id="rh-title"></div>
-                    </div>
-                </div>
-            </header>
-
-            <main class="rh-content">
-                <div class="rh-build-label">Выбранная сборка</div>
-                <div class="rh-build-name" id="rh-build-name">Ожидание загрузки</div>
-
-                <div class="rh-status-line">
-                    <span class="rh-status-dot" id="rh-status-dot"></span>
+            <div class="rh-toast">
+                <span class="rh-status-dot" id="rh-status-dot"></span>
+                <div class="rh-toast-copy">
+                    <div class="rh-loader-title" id="rh-title"></div>
                     <span class="rh-status" id="rh-status">Подготовка сборки...</span>
-                </div>
-
-                <div class="rh-progress-area">
-                    <div class="rh-progress-meta">
-                        <span>ЗАГРУЗКА СБОРКИ</span>
-                        <span class="rh-percent" id="rh-percent">0%</span>
-                    </div>
-                    <div class="rh-track">
-                        <div class="rh-fill" id="rh-fill"></div>
+                    <div class="rh-progress-area">
+                        <div class="rh-track"><div class="rh-fill" id="rh-fill"></div></div>
                     </div>
                 </div>
-
-                <footer class="rh-footer">
-                    <div class="rh-script-state" id="rh-script-state">
-                        <span class="rh-script-icon" id="rh-script-icon">JS</span>
-                        <span class="rh-script-text" id="rh-script-text">Загрузка...</span>
-                    </div>
-                    <span class="rh-build-id" id="rh-build-id"></span>
-                </footer>
-            </main>
+            </div>
+            <div class="rh-details" aria-hidden="true">
+                <span id="rh-build-name"></span><span id="rh-percent"></span>
+                <span id="rh-script-state"><span id="rh-script-icon"></span><span id="rh-script-text"></span></span>
+                <span id="rh-build-id"></span>
+            </div>
         `;
 
         parent.appendChild(root);
@@ -679,9 +716,12 @@
         const box = ensureUi();
         if (!box) return;
         show();
-        box.status.textContent = statusText;
+        box.status.textContent = mode === 'err' ? `${statusText}: ${footerText}` : statusText;
         box.scriptText.textContent = footerText;
 
+        box.root.classList.remove('is-ok', 'is-error');
+        if (mode === 'ok') box.root.classList.add('is-ok');
+        else if (mode === 'err') box.root.classList.add('is-error');
         box.statusDot.className = 'rh-status-dot';
         box.scriptState.className = 'rh-script-state';
         box.scriptIcon.textContent = mode === 'ok' ? '✓' : mode === 'err' ? '!' : 'JS';
@@ -912,7 +952,7 @@
         const next = (idx) => {
             if (seq !== loadSeq) return;
             if (idx >= urls.length) {
-                completeLoad('Готово');
+                completeLoad('Сборка успешно загружена');
                 return;
             }
             loadSingleAsset(urls[idx], idx, urls.length, seq, () => next(idx + 1));
