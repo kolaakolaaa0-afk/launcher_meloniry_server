@@ -7,7 +7,9 @@
     const STYLE_ID = "radmir-old-hud-styles";
     const THEME_STYLE_ID = "radmir-interface-theme";
     const HUD_ID = "hud";
+    const HUD_SYNC_INTERVAL_MS = 10;
     const assets = window.loaderModuleHudAssets || {};
+    const preloadedWeapons = [];
     let lastSnapshot = "";
     let reportedInterfaceError = false;
     let reportedMoneyError = false;
@@ -176,6 +178,22 @@
         if (element && source && element.getAttribute("src") !== source) element.src = source;
     }
 
+    function preloadWeapons() {
+        const sources = new Set(Object.values(assets.weapon || {}).filter(source => typeof source === "string" && source));
+        for (const source of sources) {
+            const image = new Image();
+            image.decoding = "async";
+            image.onload = () => {
+                if (typeof image.decode === "function") {
+                    image.decode().catch(error => console.warn("[RadmirOldHud] Failed to decode weapon image:", error));
+                }
+            };
+            image.onerror = () => console.warn("[RadmirOldHud] Failed to preload weapon image.");
+            image.src = source;
+            preloadedWeapons.push(image);
+        }
+    }
+
     function loadAssets() {
         setImage("serverLogo", assets.logo?.[1]);
         setImage("cashIcon", assets.icons?.cash);
@@ -306,6 +324,7 @@
         dispose() {
             clearInterval(window.__radmirOldHudTimer);
             window.__radmirOldHudTimer = null;
+            preloadedWeapons.length = 0;
             document.body.classList.remove("radmir-old-hud-active");
             document.getElementById(HUD_ID)?.remove();
             document.getElementById(STYLE_ID)?.remove();
@@ -380,6 +399,7 @@
         }
 
         const info = gameHud.info;
+        setImage("weaponIcon", assets.weapon?.[info.weapon]);
         syncHudScaleCommand(info);
         setMoney(info.money);
         const values = [info.show, info.showBars, info.health, info.armour, info.hunger, info.breath,
@@ -417,10 +437,12 @@
         ensureStyleLinkOrFallback();
         applyInterfaceTheme();
         injectMarkup();
+        preloadWeapons();
         loadAssets();
         if (window.__radmirOldHudTimer) clearInterval(window.__radmirOldHudTimer);
         syncGameHud();
         window.__radmirOldHudTimer = setInterval(syncGameHud, 30);
+        window.__radmirOldHudTimer = setInterval(syncGameHud, HUD_SYNC_INTERVAL_MS);
     }
 
     if (document.readyState === "loading") {
