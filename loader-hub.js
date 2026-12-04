@@ -10,7 +10,7 @@
     const SITE_CONFIG = {
         loaderName: 'SBORKA HUB',
         kicker: 'Загрузка сборки',
-        autoHideMs: 5000,
+        autoHideMs: 8000,
         builds: [
             {
                 id: 1,
@@ -376,8 +376,8 @@
                 }
 
                 #radmir-hub-ui.is-hidden {
-                    opacity: 0 !important;
-                    transform: translateY(9px) scale(.985) !important;
+                    opacity: 0;
+                    transform: translateY(9px) scale(.985);
                     pointer-events: none !important;
                 }
 
@@ -585,6 +585,10 @@
                     from { opacity: 0; transform: translateX(24px); }
                     to { opacity: 1; transform: translateX(0); }
                 }
+                @keyframes rh-toast-exit {
+                    from { opacity: 1; transform: translateX(0); }
+                    to { opacity: 0; transform: translateX(24px); }
+                }
                 #radmir-hub-ui {
                     right: 18px !important;
                     bottom: 18px !important;
@@ -600,7 +604,7 @@
                 }
                 #radmir-hub-ui.is-ok { border-left-color: #3ba760 !important; }
                 #radmir-hub-ui.is-error { border-left-color: #d84a4a !important; }
-                #radmir-hub-ui.is-hidden { transform: translateX(24px) !important; }
+                #radmir-hub-ui.is-hidden { animation: rh-toast-exit .45s ease-in forwards !important; }
                 #radmir-hub-ui .rh-toast {
                     display: flex !important;
                     align-items: center !important;
@@ -730,7 +734,7 @@
         root.setAttribute('aria-hidden', 'true');
         hideFinishTimer = setTimeout(() => {
             root.style.setProperty('display', 'none', 'important');
-        }, 250);
+        }, 500);
     }
 
     function scheduleHide(keepOpen) {
