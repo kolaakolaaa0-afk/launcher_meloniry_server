@@ -8,8 +8,8 @@
     const LOAD_TIMEOUT_MS = 12000;
 
     const SITE_CONFIG = {
-        loaderName: 'RADMIR BUILD HUB',
-        kicker: 'Build installer',
+        loaderName: 'SBORKA HUB',
+        kicker: 'Загрузка сборки',
         autoHideMs: 3500,
         builds: [
             {
@@ -84,6 +84,7 @@
     let interceptorInstalled = false;
     let currentBuildId = Number(window.RADMIR_SELECTED_BUILD_ID ?? DEFAULT_BUILD_ID);
     let startedOnce = false;
+    let buildStarted = false;
 
     const cssCacheByBuild = Object.create(null);
     const nativeFetch = typeof window.fetch === 'function' ? window.fetch.bind(window) : null;
@@ -288,7 +289,7 @@
     function resolveLoaderName() {
         const fromAsi = typeof window.RADMIR_LOADER_NAME === 'string' ? window.RADMIR_LOADER_NAME.trim() : '';
         const fromSite = typeof SITE_CONFIG.loaderName === 'string' ? SITE_CONFIG.loaderName.trim() : '';
-        return fromAsi || fromSite || 'RADMIR BUILD HUB';
+        return fromAsi || fromSite || 'SBORKA HUB';
     }
 
     function resolveBuildName(item) {
@@ -331,6 +332,20 @@
             const style = document.createElement('style');
             style.id = 'radmir-hub-style';
             style.textContent = `
+                @keyframes radmir-hub-enter {
+                    from { opacity: 0; transform: translateY(14px) scale(.97); }
+                    to { opacity: 1; transform: translateY(0) scale(1); }
+                }
+                @keyframes radmir-hub-shimmer {
+                    from { background-position: 0 0; }
+                    to { background-position: 36px 0; }
+                }
+                @keyframes radmir-hub-pulse {
+                    50% { box-shadow: 0 0 0 5px rgba(242, 139, 50, .14); }
+                }
+                @media (prefers-reduced-motion: reduce) {
+                    #radmir-hub-ui, #radmir-hub-ui * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+                }
                 #radmir-hub-ui {
                     position: fixed !important;
                     right: 24px !important;
@@ -343,13 +358,14 @@
                     box-shadow: 0 18px 55px rgba(0, 0, 0, 0.72) !important;
                     overflow: hidden !important;
                     z-index: 2147483647 !important;
-                    opacity: 1 !important;
-                    transform: translateY(0) scale(1) !important;
+                    opacity: 1;
+                    transform: translateY(0) scale(1);
                     transform-origin: bottom right !important;
                     font-family: ${FONT_STACK} !important;
                     font-size: 12px !important;
                     line-height: 1.35 !important;
                     transition: opacity .22s ease, transform .22s ease !important;
+                    animation: radmir-hub-enter .32s cubic-bezier(.2,.8,.2,1) both !important;
                 }
 
                 #radmir-hub-ui,
@@ -454,14 +470,17 @@
                     flex: 0 0 7px !important;
                     border-radius: 50% !important;
                     background: #e5ad55 !important;
+                    animation: radmir-hub-pulse 1.2s ease-in-out infinite !important;
                 }
 
                 #radmir-hub-ui .rh-status-dot.is-ok {
                     background: #55c58a !important;
+                    animation: none !important;
                 }
 
                 #radmir-hub-ui .rh-status-dot.is-error {
                     background: #ef6666 !important;
+                    animation: none !important;
                 }
 
                 #radmir-hub-ui .rh-status {
@@ -503,8 +522,10 @@
                 #radmir-hub-ui .rh-fill {
                     width: 0% !important;
                     height: 100% !important;
-                    background: #f28b32 !important;
+                    background: linear-gradient(110deg, #f28b32 0%, #ffc06e 45%, #f28b32 80%) !important;
+                    background-size: 36px 100% !important;
                     transition: width .25s ease !important;
+                    animation: radmir-hub-shimmer .9s linear infinite !important;
                 }
 
                 #radmir-hub-ui .rh-footer {
@@ -580,17 +601,17 @@
             </header>
 
             <main class="rh-content">
-                <div class="rh-build-label">Текущая сборка</div>
-                <div class="rh-build-name" id="rh-build-name">Ожидание</div>
+                <div class="rh-build-label">Выбранная сборка</div>
+                <div class="rh-build-name" id="rh-build-name">Ожидание загрузки</div>
 
                 <div class="rh-status-line">
                     <span class="rh-status-dot" id="rh-status-dot"></span>
-                    <span class="rh-status" id="rh-status">Загрузка...</span>
+                    <span class="rh-status" id="rh-status">Подготовка сборки...</span>
                 </div>
 
                 <div class="rh-progress-area">
                     <div class="rh-progress-meta">
-                        <span>ЗАГРУЗКА</span>
+                        <span>ЗАГРУЗКА СБОРКИ</span>
                         <span class="rh-percent" id="rh-percent">0%</span>
                     </div>
                     <div class="rh-track">
@@ -705,7 +726,7 @@
         }
         activeElement = null;
         allowedSources = [];
-        setState(customText || 'Готово', customText || 'Готово', 'ok', 100);
+        setState(customText || 'Сборка загружена', customText || 'Готово', 'ok', 100);
         scheduleHide(false);
     }
 
@@ -714,7 +735,7 @@
         clearPending();
         const msg = reasonText || 'Невозможно подгрузить';
         console.error('[RadmirBuildHub]', msg);
-        setState('Невозможно подгрузить', msg, 'err', 0);
+        setState('Ошибка загрузки', msg, 'err', 0);
         scheduleHide(true);
     }
 
@@ -722,6 +743,12 @@
         if (window.radmirOldHud && typeof window.radmirOldHud.dispose === 'function') {
             window.radmirOldHud.dispose();
         }
+        if (buildStarted) {
+            document.getElementById('radmir-user-build-css')?.remove();
+            delete window.RADMIR_USER_CSS;
+            delete window.RADMIR_APPLY_USER_CSS;
+        }
+        buildStarted = true;
         try {
             delete window.__radmirOldHudLoaded;
             delete window.__shaurmaHudOverrideActive;
@@ -868,7 +895,7 @@
         if (box) {
             box.buildName.textContent = resolveBuildName(item);
             box.buildId.textContent = urls.length > 1 ? `ID ${item.id} · ${urls.length} шт.` : `ID ${item.id}`;
-            setState('Загрузка...', 'Загрузка...', 'info', urls.length ? 15 : 100);
+            setState('Подготовка сборки...', 'Подготовка файлов...', 'info', urls.length ? 15 : 100);
         }
 
         const onWindowErr = (event) => {
@@ -892,7 +919,7 @@
         };
 
         if (item.cssOverrideUrl) {
-            setState('Загрузка CSS...', 'Загрузка CSS...', 'info', 5);
+            setState('Загружаем стиль HUD...', 'CSS · загрузка', 'info', 5);
             fetchBuildCss(item).then(() => {
                 if (seq === loadSeq) next(0);
             }).catch((err) => {
