@@ -286,16 +286,14 @@
         }
     }
 
-    function resolveLoaderName() {
-        const fromAsi = typeof window.RADMIR_LOADER_NAME === 'string' ? window.RADMIR_LOADER_NAME.trim() : '';
-        const fromSite = typeof SITE_CONFIG.loaderName === 'string' ? SITE_CONFIG.loaderName.trim() : '';
-        return fromAsi || fromSite || 'SBORKA HUB';
+    function resolveBuildName(item) {
+        const fromSite = item && typeof item.name === 'string' ? item.name.trim() : '';
+        const fromAsi = typeof window.RADMIR_BUILD_NAME === 'string' ? window.RADMIR_BUILD_NAME.trim() : '';
+        return fromSite || fromAsi || `ID ${currentBuildId}`;
     }
 
-    function resolveBuildName(item) {
-        const fromAsi = typeof window.RADMIR_BUILD_NAME === 'string' ? window.RADMIR_BUILD_NAME.trim() : '';
-        const fromSite = item && typeof item.name === 'string' ? item.name.trim() : '';
-        return fromAsi || fromSite || 'Сборка';
+    function resolveToastTitle() {
+        return `Сборка ${resolveBuildName(getCurrentBuild())}`;
     }
 
     function normalizeBuildUrls(item) {
@@ -323,7 +321,7 @@
         const parent = document.body;
 
         if (ui && parent.contains(ui.root)) {
-            ui.titleEl.textContent = resolveLoaderName();
+            ui.titleEl.textContent = resolveToastTitle();
             return ui;
         }
 
@@ -587,15 +585,15 @@
                     to { opacity: 1; transform: translateX(0); }
                 }
                 #radmir-hub-ui {
-                    right: 12px !important;
-                    bottom: 12px !important;
-                    width: min(320px, calc(100vw - 24px)) !important;
-                    background: #f9fafb !important;
+                    right: 18px !important;
+                    bottom: 18px !important;
+                    width: min(345px, calc(100vw - 36px)) !important;
+                    background: #fff !important;
                     color: #222b33 !important;
-                    border: 1px solid #dfe3e6 !important;
+                    border: 1px solid #e4e9ef !important;
                     border-left: 4px solid #168ce2 !important;
-                    border-radius: 6px !important;
-                    box-shadow: 0 3px 14px rgba(0, 0, 0, .28) !important;
+                    border-radius: 10px !important;
+                    box-shadow: 0 8px 26px rgba(17, 30, 45, .24) !important;
                     pointer-events: none !important;
                     animation: rh-toast-enter .3s ease-out both !important;
                 }
@@ -623,6 +621,16 @@
                     color: #252a2e !important;
                     font-size: 12px !important;
                     font-weight: 700 !important;
+                    white-space: normal !important;
+                    overflow-wrap: anywhere !important;
+                }
+                #radmir-hub-ui .rh-author {
+                    display: block !important;
+                    margin-top: 2px !important;
+                    color: #74818d !important;
+                    font-size: 10px !important;
+                    font-weight: 600 !important;
+                    letter-spacing: .2px !important;
                 }
                 #radmir-hub-ui .rh-status {
                     display: block !important;
@@ -648,7 +656,7 @@
         const root = document.createElement('section');
         root.id = 'radmir-hub-ui';
 
-        const title = resolveLoaderName();
+        const title = resolveToastTitle();
         root.setAttribute('role', 'status');
         root.setAttribute('aria-live', 'polite');
         root.innerHTML = `
@@ -656,6 +664,7 @@
                 <span class="rh-status-dot" id="rh-status-dot"></span>
                 <div class="rh-toast-copy">
                     <div class="rh-loader-title" id="rh-title"></div>
+                    <span class="rh-author">By Work Mansory</span>
                     <span class="rh-status" id="rh-status">Подготовка сборки...</span>
                     <div class="rh-progress-area">
                         <div class="rh-track"><div class="rh-fill" id="rh-fill"></div></div>
