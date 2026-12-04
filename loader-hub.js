@@ -616,7 +616,19 @@
                 #radmir-hub-ui .rh-status-dot.is-ok { background: #3ba760 !important; }
                 #radmir-hub-ui .rh-status-dot.is-error { background: #d84a4a !important; }
                 #radmir-hub-ui .rh-toast-copy { min-width: 0 !important; flex: 1 !important; }
+                #radmir-hub-ui .rh-loader-title,
+                #radmir-hub-ui .rh-author,
+                #radmir-hub-ui .rh-status {
+                    position: static !important;
+                    height: auto !important;
+                    line-height: 1.35 !important;
+                    text-shadow: none !important;
+                    text-transform: none !important;
+                    font-style: normal !important;
+                    transform: none !important;
+                }
                 #radmir-hub-ui .rh-loader-title {
+                    display: block !important;
                     margin: 0 !important;
                     color: #252a2e !important;
                     font-size: 12px !important;
@@ -645,7 +657,7 @@
                 #radmir-hub-ui .rh-fill { background: #168ce2 !important; animation: none !important; }
                 #radmir-hub-ui.is-ok .rh-fill { background: #3ba760 !important; }
                 #radmir-hub-ui.is-error .rh-fill { background: #d84a4a !important; }
-                #radmir-hub-ui .rh-details { display: none !important; }
+                #radmir-hub-ui .rh-details, #radmir-hub-ui .rh-details * { display: none !important; }
                 @media (prefers-reduced-motion: reduce) {
                     #radmir-hub-ui, #radmir-hub-ui * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
                 }
