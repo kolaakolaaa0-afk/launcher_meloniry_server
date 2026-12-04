@@ -520,7 +520,7 @@
                 }
 
                 #radmir-hub-ui .rh-fill {
-                    width: 0% !important;
+                    width: 0%;
                     height: 100% !important;
                     background: linear-gradient(110deg, #f28b32 0%, #ffc06e 45%, #f28b32 80%) !important;
                     background-size: 36px 100% !important;
@@ -638,6 +638,9 @@
                 #radmir-hub-ui.is-ok .rh-fill { background: #3ba760 !important; }
                 #radmir-hub-ui.is-error .rh-fill { background: #d84a4a !important; }
                 #radmir-hub-ui .rh-details { display: none !important; }
+                @media (prefers-reduced-motion: reduce) {
+                    #radmir-hub-ui, #radmir-hub-ui * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+                }
             `;
             head.appendChild(style);
         }
