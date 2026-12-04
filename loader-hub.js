@@ -10,7 +10,7 @@
     const SITE_CONFIG = {
         loaderName: 'SBORKA HUB',
         kicker: 'Загрузка сборки',
-        autoHideMs: 3500,
+        autoHideMs: 5000,
         builds: [
             {
                 id: 1,
@@ -76,6 +76,7 @@
 
     let ui = null;
     let hideTimer = null;
+    let hideFinishTimer = null;
     let timeoutTimer = null;
     let activeElement = null;
     let activeErrorHandler = null;
@@ -595,7 +596,7 @@
                     border-radius: 10px !important;
                     box-shadow: 0 8px 26px rgba(17, 30, 45, .24) !important;
                     pointer-events: none !important;
-                    animation: rh-toast-enter .3s ease-out both !important;
+                    animation: rh-toast-enter .3s ease-out backwards !important;
                 }
                 #radmir-hub-ui.is-ok { border-left-color: #3ba760 !important; }
                 #radmir-hub-ui.is-error { border-left-color: #d84a4a !important; }
@@ -714,12 +715,22 @@
         const box = ensureUi();
         if (!box) return;
         clearTimeout(hideTimer);
+        clearTimeout(hideFinishTimer);
+        box.root.style.removeProperty('display');
+        box.root.removeAttribute('aria-hidden');
         box.root.classList.remove('is-hidden');
     }
 
     function hide() {
         clearTimeout(hideTimer);
-        if (ui) ui.root.classList.add('is-hidden');
+        clearTimeout(hideFinishTimer);
+        if (!ui) return;
+        const root = ui.root;
+        root.classList.add('is-hidden');
+        root.setAttribute('aria-hidden', 'true');
+        hideFinishTimer = setTimeout(() => {
+            root.style.setProperty('display', 'none', 'important');
+        }, 250);
     }
 
     function scheduleHide(keepOpen) {
