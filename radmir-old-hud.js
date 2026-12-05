@@ -7,7 +7,7 @@
     const STYLE_ID = "radmir-old-hud-styles";
     const THEME_STYLE_ID = "radmir-interface-theme";
     const HUD_ID = "hud";
-    const HUD_SYNC_INTERVAL_MS = 1;
+    const HUD_SYNC_INTERVAL_MS = 100;
     const assets = window.loaderModuleHudAssets || {};
     const preloadedWeapons = [];
     let lastSnapshot = "";
