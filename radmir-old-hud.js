@@ -13,8 +13,6 @@
     let lastSnapshot = "";
     let reportedInterfaceError = false;
     let reportedMoneyError = false;
-    let reportedChatUnavailable = false;
-    let nextChatAttempt = 0;
 
     function ensureStyleLinkOrFallback() {
         if (document.getElementById(STYLE_ID)) return;
@@ -342,41 +340,7 @@
         if (element) element.textContent = String(value);
     }
 
-    function syncHudScaleCommand(info) {
-        if (window.RADMIR_PREVIEW) return;
-        const connected = window.App?.$store?.getters?.["player/isPlayerConnected"];
-        if (connected === false) {
-            window.__radmirHudScaleFixSent = false;
-            nextChatAttempt = 0;
-            return;
-        }
-        if (!info || (connected !== true && !(info.show && info.showBars))) return;
-        if (window.__radmirHudScaleFixSent || Date.now() < nextChatAttempt) return;
-        const module = typeof loaderModule !== "undefined" ? loaderModule : window.loaderModule;
-        const chat = module?.game?.chat;
-        const send = typeof chat?.sendInput === "function"
-            ? () => chat.sendInput("/hudscalefix")
-            : typeof window.sendChatInput === "function"
-                ? () => window.sendChatInput("/hudscalefix")
-                : null;
-        if (!send) {
-            if (!reportedChatUnavailable) console.warn("[RadmirOldHud] Waiting for game chat to send /hudscalefix.");
-            reportedChatUnavailable = true;
-            return;
-        }
-        try {
-            send();
-            window.__radmirHudScaleFixSent = true;
-            reportedChatUnavailable = false;
-            console.info("[RadmirOldHud] Sent /hudscalefix.");
-        } catch (error) {
-            console.error("[RadmirOldHud] Failed to send /hudscalefix:", error);
-            nextChatAttempt = Date.now() + 5000;
-        }
-    }
-
     function syncGameHud() {
-        if (window.App?.$store?.getters?.["player/isPlayerConnected"] === false) syncHudScaleCommand(null);
         if (typeof window.interface !== "function") return;
         let gameHud;
         try {
@@ -400,7 +364,6 @@
 
         const info = gameHud.info;
         setImage("weaponIcon", assets.weapon?.[info.weapon]);
-        syncHudScaleCommand(info);
         setMoney(info.money);
         const values = [info.show, info.showBars, info.health, info.armour, info.hunger, info.breath,
             info.money, info.wanted, info.weapon, info.ammoInClip, info.totalAmmo, info.isShowFreeze,
@@ -425,7 +388,6 @@
         setText("ammoTotal", info.totalAmmo);
         setText("bonus", `x${gameHud.bonus}`);
         setImage("serverLogo", assets.logo?.[gameHud.server]);
-        setImage("weaponIcon", assets.weapon?.[info.weapon]);
         const ammo = document.querySelector("#hud .old-weapon__ammo");
         if (ammo) ammo.classList.toggle("hidden", Number(info.weapon) < 16);
         const bars = document.querySelector("#hud .old-params__content");
@@ -441,7 +403,6 @@
         loadAssets();
         if (window.__radmirOldHudTimer) clearInterval(window.__radmirOldHudTimer);
         syncGameHud();
-        window.__radmirOldHudTimer = setInterval(syncGameHud, 30);
         window.__radmirOldHudTimer = setInterval(syncGameHud, HUD_SYNC_INTERVAL_MS);
     }
 
