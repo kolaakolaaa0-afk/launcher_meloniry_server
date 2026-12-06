@@ -198,7 +198,6 @@
         .old-wanted__row {
           align-items: center;
           display: flex;
-         left: -2vh;
         }
         
         .old-main {
@@ -369,9 +368,9 @@
         .old-param.hunger .old-param__icon { width: .9vh; height: 1.4vh; }
         .old-param.breath .old-param__icon { width: .85vh; height: .95vh; }
         .old-wanted {
-          position: relative;
-          margin-right: 6vh;
-          margin-top: -0.8vh;
+           position: relative;
+           margin-right: 6vh;
+           margin-top: 1.3vh;
         }
 
         .old-wanted__back {
