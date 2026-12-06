@@ -225,8 +225,10 @@
         .old-weapon__icon {
           width: 37vh;
           height: 16.6vh;
+          transform: scale(1.15);
+          transform-origin: right center;
         }
-        
+
         .old-weapon__ammo {
           position: absolute;
           bottom: 5vh;
@@ -258,9 +260,10 @@
         .old-params {
           height: 13.5vh;
           position: relative;
+          left: -0.8vh;
           z-index: 1;
         }
-        
+
         .old-money {
           justify-content: flex-end;
           font-family: "GothamPro Black Italic";
@@ -367,9 +370,9 @@
         .old-wanted {
           position: relative;
           margin-right: 6vh;
-          margin-top: -1.6vh;
+          margin-top: -0.8vh;
         }
-        
+
         .old-wanted__back {
           position: absolute;
           right: -1.2vh;
