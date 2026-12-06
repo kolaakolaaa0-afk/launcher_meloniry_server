@@ -128,28 +128,48 @@
             syncReplacedLinksForCurrentBuild();
             return Promise.resolve(entry.css);
         }
-        if (!nativeFetch) return Promise.reject(new Error('fetch is unavailable'));
-
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), LOAD_TIMEOUT_MS);
         const url = withCacheBust(String(build.cssOverrideUrl).trim());
-        entry.promise = nativeFetch(url, { cache: 'no-store', signal: controller.signal })
-            .then((res) => {
+        let request;
+        let timer;
+        if (nativeFetch) {
+            const controller = typeof AbortController === 'function' ? new AbortController() : null;
+            const options = { cache: 'no-store' };
+            if (controller) options.signal = controller.signal;
+            const timeout = new Promise((resolve, reject) => {
+                timer = setTimeout(() => {
+                    reject(new Error('CSS timeout'));
+                    if (controller) controller.abort();
+                }, LOAD_TIMEOUT_MS);
+            });
+            request = Promise.race([nativeFetch(url, options).then((res) => {
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 return res.text();
-            })
-            .then((cssText) => {
-                if (!cssText.trim()) throw new Error('Пустой CSS');
-                entry.css = cssText;
-                if (Number(currentBuildId) === Number(build.id)) {
-                    syncReplacedLinksForCurrentBuild();
-                }
-                return cssText;
-            })
-            .finally(() => {
-                clearTimeout(timer);
-                entry.promise = null;
+            }), timeout]);
+        } else if (typeof XMLHttpRequest === 'function') {
+            request = new Promise((resolve, reject) => {
+                const xhr = new XMLHttpRequest();
+                xhr.open('GET', url, true);
+                xhr.timeout = LOAD_TIMEOUT_MS;
+                xhr.onload = () => xhr.status >= 200 && xhr.status < 300 ? resolve(xhr.responseText) : reject(new Error(`HTTP ${xhr.status}`));
+                xhr.onerror = () => reject(new Error('CSS network error'));
+                xhr.ontimeout = () => reject(new Error('CSS timeout'));
+                xhr.onabort = () => reject(new Error('CSS request aborted'));
+                xhr.send();
             });
+        } else {
+            return Promise.reject(new Error('fetch and XMLHttpRequest unavailable'));
+        }
+        entry.promise = request.then((cssText) => {
+            if (!cssText.trim()) throw new Error('Пустой CSS');
+            entry.css = cssText;
+            if (Number(currentBuildId) === Number(build.id)) {
+                syncReplacedLinksForCurrentBuild();
+            }
+            return cssText;
+        }).finally(() => {
+            clearTimeout(timer);
+            entry.promise = null;
+        });
 
         return entry.promise;
     }
@@ -860,9 +880,7 @@
 
         const basePct = (index / total) * 100;
         const stepPct = 100 / total;
-        const shortLabel = total > 1
-            ? `Файл ${index + 1}/${total}: ${cleanUrl.split('/').pop() || cleanUrl}`
-            : 'Загрузка...';
+        const shortLabel = 'Загружаем компоненты сборки...';
 
         setState(shortLabel, shortLabel, 'info', Math.min(95, basePct + stepPct * 0.35));
 
@@ -870,11 +888,7 @@
         let settled = false;
         const localScript = stagedAssets && stagedAssets.urls.includes(cleanUrl);
 
-        if (!isCss && !localScript) {
-            if (!nativeFetch) {
-                failLoad('fetch is unavailable');
-                return;
-            }
+        if (!isCss && !localScript && nativeFetch) {
             timeoutTimer = setTimeout(() => {
                 if (settled || seq !== loadSeq) return;
                 settled = true;
