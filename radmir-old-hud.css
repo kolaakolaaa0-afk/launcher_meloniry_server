@@ -198,6 +198,7 @@
         .old-wanted__row {
           align-items: center;
           display: flex;
+         left: -2vh;
         }
         
         .old-main {
