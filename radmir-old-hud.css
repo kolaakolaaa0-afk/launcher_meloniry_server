@@ -260,6 +260,7 @@
         .old-params {
           height: 13.5vh;
           position: relative;
+          left: -1.5vh;
           z-index: 1;
         }
 
@@ -290,13 +291,12 @@
         
         .old-param.health {
           margin-top: 0;
-          margin-left: 2.1vh;
+          margin-left: 1.85vh;
         }
         
         .old-param.armour,
         .old-param__value {
-          margin-top: 0.95vh;
-          margin-left: 0.93vh;
+          margin-left: .93vh;
         }
         
         .old-param__progress,
@@ -337,14 +337,14 @@
         }
         
         .old-param.hunger {
-          margin-top: 0.95vh;
-          margin-left: 0.09vh;
+          margin-left: .09vh;
         }
         
         .old-param.breath {
-          margin-top: 1.5vh;
           margin-left: -1vh;
+          margin-top: 1.5vh;
         }
+
         .old-param.health .old-progress__value {
           background-color: #ed2e2e;
           box-shadow: #ed2e2e80 0 0 .46vh 0;
