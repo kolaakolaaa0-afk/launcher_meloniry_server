@@ -296,7 +296,8 @@
         
         .old-param.armour,
         .old-param__value {
-          margin-left: .93vh;
+          margin-top: 0.95vh;
+          margin-left: 0.93vh;
         }
         
         .old-param__progress,
@@ -337,12 +338,13 @@
         }
         
         .old-param.hunger {
-          margin-left: .09vh;
+          margin-top: 0.95vh;
+          margin-left: 0.09vh;
         }
         
         .old-param.breath {
-          margin-left: -1vh;
           margin-top: 1.5vh;
+          margin-left: -1vh;
         }
         .old-param.health .old-progress__value {
           background-color: #ed2e2e;
