@@ -3,15 +3,21 @@
     if (window.__radarMenuLoaded) return;
     window.__radarMenuLoaded = true;
 
-    const defaults = { width: 21, height: 21, shape: 'circle', x: 0, y: 0, border: 3, color: '#000000', enabled: true };
+    const defaults = { width: 18, height: 18, shape: 'circle', x: 0, y: 0, border: 3, color: '#000000', enabled: true };
     const shapes = ['circle', 'square', 'rectangle', 'oval'];
+    const shapePresets = {
+        circle: { width: 18, height: 18, lift: 0 },
+        square: { width: 17, height: 17, lift: 0 },
+        rectangle: { width: 26, height: 18, lift: 3 },
+        oval: { width: 26, height: 22, lift: 3 }
+    };
     const sliders = {
         width: { min: 10, max: 35, step: 0.5, unit: ' vh' },
         height: { min: 10, max: 35, step: 0.5, unit: ' vh' },
         border: { min: 0, max: 10, step: 1, unit: ' px' }
     };
     function shapeRadius(shape) {
-        return shape === 'circle' || shape === 'oval' ? '50%' : '0';
+        return shape === 'circle' || shape === 'oval' ? '50%' : '12%';
     }
     let saved = null;
     let draft = { ...defaults };
@@ -275,9 +281,11 @@
         document.addEventListener('mousemove', moveSlider);
         document.addEventListener('mouseup', () => { dragging = null; });
         root.querySelectorAll('[data-shape]').forEach(button => button.addEventListener('click', () => {
+            const preset = shapePresets[button.dataset.shape];
+            draft.y = Math.max(-50, Math.min(50, draft.y + preset.lift - shapePresets[draft.shape].lift));
             draft.shape = button.dataset.shape;
-            if (draft.shape === 'circle' || draft.shape === 'square') draft.height = draft.width;
-            else if (draft.width === draft.height) draft.height = Math.max(10, Math.round(draft.width * 1.4) / 2);
+            draft.width = preset.width;
+            draft.height = preset.height;
             updateControls();
         }));
         let hue = 0, saturation = 1, brightness = 1, colorDrag = null;
