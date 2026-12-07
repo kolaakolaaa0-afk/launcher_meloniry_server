@@ -49,9 +49,11 @@
         const mapSize = Math.ceil(Math.hypot(settings.width, settings.height) * 100) / 100;
         style.textContent = `
             .hud-radmir-radar__radar { width: ${settings.width}vh !important; height: ${settings.height}vh !important; }
-            .hud-radmir-radar__map, .hud-hassle-radar__map { width: ${settings.width}vh !important; height: ${settings.height}vh !important; padding: 0 !important; position: relative; overflow: hidden; border-radius: ${radius} !important; }
-            .hud-radmir-radar__map .hud-hassle-map, .hud-hassle-radar__map .hud-hassle-map { position: absolute !important; width: ${mapSize}vh !important; height: ${mapSize}vh !important; left: 50%; top: 50%; margin-left: -${mapSize / 2}vh; margin-top: -${mapSize / 2}vh; }
-            .hud-radmir-radar__map .map-mask, .hud-hassle-radar__map .map-mask { border-radius: 0 !important; }
+            .hud-radmir-radar__map, .hud-hassle-radar__map { box-sizing: border-box !important; flex-shrink: 0 !important; width: ${settings.width}vh !important; height: ${settings.height}vh !important; padding: 0 !important; position: relative !important; overflow: hidden !important; border-radius: ${radius} !important; }
+            .hud-radmir-radar__map .hud-hassle-map, .hud-hassle-radar__map .hud-hassle-map { position: absolute !important; width: ${mapSize}vh !important; height: ${mapSize}vh !important; left: 50% !important; top: 50% !important; margin-left: -${mapSize / 2}vh !important; margin-top: -${mapSize / 2}vh !important; border-radius: 0 !important; }
+            .hud-radmir-radar__map .hud-hassle-map .map-mask, .hud-hassle-radar__map .hud-hassle-map .map-mask { box-sizing: border-box !important; border: 0 !important; border-radius: 0 !important; }
+            .hud-radmir-radar__map .hud-radmir-radar__radar-border, .hud-radmir-radar__radar > .hud-radmir-radar__radar-border_new-year, .hud-hassle-radar__map .hud-hassle-radar__map-new-year-border { display: none !important; }
+            .hud-radmir-radar__map::after, .hud-hassle-radar__map::after { content: ''; position: absolute; inset: 0; border: 3px solid #000; border-radius: inherit; box-sizing: border-box; pointer-events: none; z-index: 100; }
         `;
     }
     function updateControls() {
@@ -99,6 +101,10 @@
     function save() {
         if (pendingSave) return;
         if (!hasState) { setStatus('Нет связи с radar.asi. Проверь radar.log.', true); return; }
+        if (!document.querySelector('.hud-radmir-radar__map .hud-hassle-map, .hud-hassle-radar__map .hud-hassle-map')) {
+            setStatus('Радар не найден. Включи HUD и повтори попытку.', true);
+            return;
+        }
         const module = typeof loaderModule !== 'undefined' ? loaderModule : window.loaderModule;
         const chat = module && module.game && module.game.chat;
         const send = chat && typeof chat.sendInput === 'function' ? command => chat.sendInput(command) :
