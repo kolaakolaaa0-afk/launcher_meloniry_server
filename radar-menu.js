@@ -48,9 +48,25 @@
         const radius = settings.shape === 'circle' ? '50%' : settings.shape === 'rounded' ? '16%' : '0';
         const mapSize = Math.ceil(Math.hypot(settings.width, settings.height) * 100) / 100;
         style.textContent = `
-            .hud-radmir-radar__radar { width: ${settings.width}vh !important; height: ${settings.height}vh !important; }
+            .hud-radmir-radar { align-items: flex-end; bottom: 4.68vh; display: flex; height: 25.93vh; justify-content: center; left: 6.58vh; position: absolute; text-align: center; width: 25.93vh; }
+            .hud-radmir-radar__radar { align-items: center; display: flex; justify-content: center; position: relative; width: ${settings.width}vh !important; height: ${settings.height}vh !important; }
+            .hud-hassle-radar { height: 35.65vh; left: 6.67vh; position: absolute; top: 6.57vh; transform-origin: left top; width: 35.83vh; }
+            .hud-radmir-radar__map_hidden, .hud-hassle-radar__map_hidden { opacity: 0; visibility: hidden; }
             .hud-radmir-radar__map, .hud-hassle-radar__map { box-sizing: border-box !important; flex-shrink: 0 !important; width: ${settings.width}vh !important; height: ${settings.height}vh !important; padding: 0 !important; position: relative !important; overflow: hidden !important; border-radius: ${radius} !important; }
-            .hud-radmir-radar__map .hud-hassle-map, .hud-hassle-radar__map .hud-hassle-map { position: absolute !important; width: ${mapSize}vh !important; height: ${mapSize}vh !important; left: 50% !important; top: 50% !important; margin-left: -${mapSize / 2}vh !important; margin-top: -${mapSize / 2}vh !important; border-radius: 0 !important; }
+            .hud-radmir-radar__map .hud-hassle-map, .hud-hassle-radar__map .hud-hassle-map { align-items: center; display: flex; justify-content: center; position: absolute !important; width: ${mapSize}vh !important; height: ${mapSize}vh !important; left: 50% !important; top: 50% !important; margin-left: -${mapSize / 2}vh !important; margin-top: -${mapSize / 2}vh !important; border-radius: 0 !important; }
+            .hud-hassle-map .map-mask, .hud-hassle-map .tiles-container, .hud-hassle-map .gang-zones, .hud-hassle-map .gang-zones__wrapper, .hud-hassle-map .markers-container, .hud-hassle-map .nearby-players-container { align-items: center; display: flex; justify-content: center; position: absolute; }
+            .hud-hassle-map .map-mask { height: 100%; overflow: hidden; width: 100%; z-index: 0; }
+            .hud-hassle-map .tile { background-size: cover; height: 256px; position: absolute; width: 256px; }
+            .hud-hassle-map .route { height: 6144px; position: absolute; width: 6144px; }
+            .hud-hassle-map .gang-zones__wrapper { transform: scaleY(-1); }
+            .hud-hassle-map .gang-zones__item { opacity: .4; position: absolute; }
+            .hud-hassle-map .markers-container, .hud-hassle-map .nearby-players-container { z-index: 99; }
+            .hud-hassle-map .marker, .hud-hassle-map .nearby-player { position: absolute; }
+            .hud-hassle-map .marker-icon { background-size: cover; height: 32px; width: 32px; }
+            .hud-hassle-map .marker-checkpoint { background: #c30202; border: 3px solid #000; height: 18px; left: 50%; position: absolute; top: 50%; transform: translate(-50%, -50%); width: 18px; }
+            .hud-hassle-map .nearby-player-icon { background: #000; border: 1px solid #000; height: 15px; opacity: 1; width: 15px; }
+            .hud-hassle-map .player-icon { position: relative; z-index: 99; }
+            .hud-hassle-map .player-icon img { height: 48px; width: 48px; }
             .hud-radmir-radar__map .hud-hassle-map .map-mask, .hud-hassle-radar__map .hud-hassle-map .map-mask { box-sizing: border-box !important; border: 0 !important; border-radius: 0 !important; }
             .hud-radmir-radar__map .hud-radmir-radar__radar-border, .hud-radmir-radar__radar > .hud-radmir-radar__radar-border_new-year, .hud-hassle-radar__map .hud-hassle-radar__map-new-year-border { display: none !important; }
             .hud-radmir-radar__map::after, .hud-hassle-radar__map::after { content: ''; position: absolute; inset: 0; border: 3px solid #000; border-radius: inherit; box-sizing: border-box; pointer-events: none; z-index: 100; }
