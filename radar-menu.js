@@ -3,8 +3,20 @@
     if (window.__radarMenuLoaded) return;
     window.__radarMenuLoaded = true;
 
-    const defaults = { width: 21, height: 21, shape: 'circle' };
-    const shapes = ['circle', 'rounded', 'square'];
+    const defaults = { width: 21, height: 21, shape: 'circle', x: 0, y: 0, border: 3, color: 'black' };
+    const shapes = ['circle', 'rounded', 'square', 'soft', 'pill'];
+    const colors = { black: '#000000', white: '#ffffff', purple: '#8072f4', gold: '#e5b54f' };
+    const colorNames = Object.keys(colors);
+    const sliders = {
+        width: { min: 10, max: 35, step: 0.5, unit: ' vh' },
+        height: { min: 10, max: 35, step: 0.5, unit: ' vh' },
+        x: { min: -50, max: 50, step: 1, unit: ' vh' },
+        y: { min: -50, max: 50, step: 1, unit: ' vh' },
+        border: { min: 0, max: 10, step: 1, unit: ' px' }
+    };
+    function shapeRadius(shape) {
+        return shape === 'circle' ? '50%' : shape === 'rounded' ? '16%' : shape === 'soft' ? '28%' : shape === 'pill' ? '40%' : '0';
+    }
     let saved = null;
     let draft = { ...defaults };
     let opened = false;
@@ -41,7 +53,9 @@
     function validSettings(value) {
         return value === null || (value && Number.isFinite(value.width) && value.width >= 10 && value.width <= 35 &&
             Number.isInteger(value.width * 2) && Number.isFinite(value.height) && value.height >= 10 && value.height <= 35 &&
-            Number.isInteger(value.height * 2) && shapes.includes(value.shape));
+            Number.isInteger(value.height * 2) && shapes.includes(value.shape) &&
+            Number.isInteger(value.x) && value.x >= -50 && value.x <= 50 && Number.isInteger(value.y) && value.y >= -50 && value.y <= 50 &&
+            Number.isInteger(value.border) && value.border >= 0 && value.border <= 10 && colorNames.includes(value.color));
     }
     function applyStyle(settings) {
         if (!settings) {
@@ -49,7 +63,7 @@
             style = null;
             return;
         }
-        const radius = settings.shape === 'circle' ? '50%' : settings.shape === 'rounded' ? '16%' : '0';
+        const radius = shapeRadius(settings.shape);
         const mapSize = Math.ceil(Math.hypot(settings.width, settings.height) * 100) / 100;
         const nextStyle = document.createElement('style');
         nextStyle.id = 'radar-map-style';
@@ -57,8 +71,10 @@
             .hud-radmir-radar { align-items: flex-end; bottom: 4.68vh; display: flex; height: 25.93vh; justify-content: center; left: 6.58vh; position: absolute; text-align: center; width: 25.93vh; }
             .hud-radmir-radar__radar { align-items: center; display: flex; justify-content: center; position: relative; width: ${settings.width}vh !important; height: ${settings.height}vh !important; }
             .hud-hassle-radar { height: 35.65vh; left: 6.67vh; position: absolute; top: 6.57vh; transform-origin: left top; width: 35.83vh; }
+            .hud-radmir-radar { left: ${6.58 + settings.x}vh !important; bottom: ${4.68 + settings.y}vh !important; }
+            .hud-hassle-radar { left: ${6.67 + settings.x}vh !important; top: ${6.57 - settings.y}vh !important; }
             .hud-radmir-radar__map_hidden, .hud-hassle-radar__map_hidden { opacity: 0; visibility: hidden; }
-            .hud-radmir-radar__map, .hud-hassle-radar__map { box-sizing: border-box !important; flex-shrink: 0 !important; width: ${settings.width}vh !important; height: ${settings.height}vh !important; padding: 0 !important; position: relative !important; overflow: hidden !important; border-radius: ${radius} !important; }
+            .hud-radmir-radar__map, .hud-hassle-radar__map { box-sizing: border-box !important; flex-shrink: 0 !important; width: ${settings.width}vh !important; height: ${settings.height}vh !important; padding: 0 !important; position: relative !important; overflow: hidden !important; border: ${settings.border}px solid ${colors[settings.color]} !important; border-radius: ${radius} !important; }
             .hud-radmir-radar__map .hud-hassle-map, .hud-hassle-radar__map .hud-hassle-map { align-items: center; display: flex; justify-content: center; position: absolute !important; width: ${mapSize}vh !important; height: ${mapSize}vh !important; left: 50% !important; top: 50% !important; margin-left: -${mapSize / 2}vh !important; margin-top: -${mapSize / 2}vh !important; border-radius: 0 !important; }
             .hud-hassle-map .map-mask, .hud-hassle-map .tiles-container, .hud-hassle-map .gang-zones, .hud-hassle-map .gang-zones__wrapper, .hud-hassle-map .markers-container, .hud-hassle-map .nearby-players-container { align-items: center; display: flex; justify-content: center; position: absolute; }
             .hud-hassle-map .map-mask { height: 100%; overflow: hidden; width: 100%; z-index: 0; }
@@ -75,7 +91,6 @@
             .hud-hassle-map .player-icon img { height: 48px; width: 48px; }
             .hud-radmir-radar__map .hud-hassle-map .map-mask, .hud-hassle-radar__map .hud-hassle-map .map-mask { box-sizing: border-box !important; border: 0 !important; border-radius: 0 !important; }
             .hud-radmir-radar__map .hud-radmir-radar__radar-border, .hud-radmir-radar__radar > .hud-radmir-radar__radar-border_new-year, .hud-hassle-radar__map .hud-hassle-radar__map-new-year-border { display: none !important; }
-            .hud-radmir-radar__map::after, .hud-hassle-radar__map::after { content: ''; position: absolute; left: 0; right: 0; top: 0; bottom: 0; border: 3px solid #000; border-radius: inherit; box-sizing: border-box; pointer-events: none; z-index: 100; }
         `;
         document.head.appendChild(nextStyle);
         if (style) style.remove();
@@ -100,15 +115,26 @@
         return null;
     }
     function updateControls() {
-        root.querySelector('[data-value="width"]').textContent = draft.width + ' vh';
-        root.querySelector('[data-value="height"]').textContent = draft.height + ' vh';
+        Object.keys(sliders).forEach(key => {
+            const config = sliders[key];
+            const slider = root.querySelector('[data-slider="' + key + '"]');
+            const percent = (draft[key] - config.min) * 100 / (config.max - config.min);
+            root.querySelector('[data-value="' + key + '"]').textContent = draft[key] + config.unit;
+            slider.querySelector('.slider-fill').style.width = percent + '%';
+            slider.querySelector('.slider-thumb').style.left = percent + '%';
+            slider.setAttribute('aria-valuenow', draft[key]);
+        });
         root.querySelectorAll('[data-shape]').forEach(button => {
             button.classList.toggle('active', button.dataset.shape === draft.shape);
         });
+        root.querySelectorAll('[data-color]').forEach(button => {
+            button.classList.toggle('active', button.dataset.color === draft.color);
+        });
         const preview = root.querySelector('.radar-preview-map');
-        preview.style.width = (draft.width / 35 * 170) + 'px';
-        preview.style.height = (draft.height / 35 * 170) + 'px';
-        preview.style.borderRadius = draft.shape === 'circle' ? '50%' : draft.shape === 'rounded' ? '16%' : '0';
+        preview.style.width = (draft.width / 35 * 150) + 'px';
+        preview.style.height = (draft.height / 35 * 150) + 'px';
+        preview.style.borderRadius = shapeRadius(draft.shape);
+        preview.style.border = draft.border + 'px solid ' + colors[draft.color];
         applyStyle(draft);
     }
     function closeMenu() {
@@ -161,7 +187,7 @@
             }
         }, 5000);
         setStatus('Сохранение в radar-settings.json...');
-        try { send(`/radarsave ${id} ${draft.width * 2} ${draft.height * 2} ${shapes.indexOf(draft.shape)}`); }
+        try { send(`/radarsave ${id} ${draft.width * 2} ${draft.height * 2} ${shapes.indexOf(draft.shape)} ${draft.x} ${draft.y} ${draft.border} ${colorNames.indexOf(draft.color)}`); }
         catch (error) {
             clearTimeout(pendingSave.timer);
             pendingSave = null;
@@ -178,10 +204,16 @@
             #radar-settings .radar-main, #radar-settings .radar-side { padding:24px; }
             #radar-settings .radar-main { width:60%; } #radar-settings .radar-side { width:40%; background:#0f121a; border-left:1px solid #282d3c; }
             #radar-settings h2 { margin:0 0 4px; font-size:20px; } #radar-settings .sub { color:#8f96a8; font-size:12px; margin:0 0 25px; }
-            #radar-settings .field { margin:0 0 24px; } #radar-settings .field label { display:flex; justify-content:space-between; margin-bottom:12px; } #radar-settings output { color:#a99dfc; }
-            #radar-settings .adjust, #radar-settings .shapes { display:flex; }
-            #radar-settings .adjust button { width:50%; } #radar-settings .shapes button { width:33.33%; }
-            #radar-settings button { font:inherit; cursor:pointer; color:#d8deeb; border:1px solid #31374a; background:#1b202e; border-radius:8px; padding:11px 6px; }
+            #radar-settings .field { margin:0 0 12px; } #radar-settings .field label { display:flex; justify-content:space-between; margin-bottom:4px; } #radar-settings output { color:#a99dfc; }
+            #radar-settings .slider-row, #radar-settings .shapes, #radar-settings .colors { display:flex; align-items:center; }
+            #radar-settings .slider-row button { width:32px; padding:3px; }
+            #radar-settings .slider { position:relative; flex:1; height:24px; margin:0 10px; cursor:pointer; }
+            #radar-settings .slider-track { position:absolute; left:0; right:0; top:9px; height:6px; background:#34394a; border-radius:3px; }
+            #radar-settings .slider-fill { position:absolute; left:0; top:0; height:6px; background:#8072f4; border-radius:3px; }
+            #radar-settings .slider-thumb { position:absolute; top:4px; margin-left:-8px; width:16px; height:16px; border-radius:50%; background:#c5bdff; }
+            #radar-settings .shapes, #radar-settings .colors { flex-wrap:wrap; }
+            #radar-settings .shapes button { width:33.33%; } #radar-settings .colors button { width:25%; }
+            #radar-settings button { font:inherit; cursor:pointer; color:#d8deeb; border:1px solid #31374a; background:#1b202e; border-radius:8px; padding:7px 4px; }
             #radar-settings button:hover { background:#272d40; } #radar-settings button.active { background:#302950; border-color:#8072f4; color:white; }
             #radar-settings .radar-preview { height:195px; display:flex; align-items:center; justify-content:center; border-radius:10px; background:#151924; border:1px solid #292e3c; }
             #radar-settings .radar-preview-map { display:flex; align-items:center; justify-content:center; overflow:hidden; background:linear-gradient(135deg,#455a73,#334152 45%,#294b42 46%,#3f5b50); border:2px solid #9a8eff; transition:width .1s,height .1s,border-radius .1s; }
@@ -193,18 +225,47 @@
         document.head.appendChild(css);
         root = document.createElement('div');
         root.id = 'radar-settings';
+        function slider(key, title) {
+            const config = sliders[key];
+            return `<div class="field"><label>${title}<output data-value="${key}"></output></label><div class="slider-row"><button data-adjust="${key}" data-step="-1">−</button><div class="slider" data-slider="${key}" role="slider" tabindex="0" aria-label="${title}" aria-valuemin="${config.min}" aria-valuemax="${config.max}"><div class="slider-track"><div class="slider-fill"></div></div><div class="slider-thumb"></div></div><button data-adjust="${key}" data-step="1">+</button></div></div>`;
+        }
         root.innerHTML = `<div class="radar-panel"><section class="radar-main"><h2>Настройка радара</h2><p class="sub">Команда /radar · Локальный профиль</p>
-            <div class="field"><label>Ширина <output data-value="width"></output></label><div class="adjust"><button data-adjust="width" data-step="-1">−</button><button data-adjust="width" data-step="1">+</button></div></div>
-            <div class="field"><label>Высота <output data-value="height"></output></label><div class="adjust"><button data-adjust="height" data-step="-1">−</button><button data-adjust="height" data-step="1">+</button></div></div>
-            <div class="field"><label>Форма</label><div class="shapes"><button data-shape="circle">Круг</button><button data-shape="rounded">Скруглённый</button><button data-shape="square">Квадрат</button></div></div>
+            ${slider('width', 'Ширина')}${slider('height', 'Высота')}${slider('x', 'Вправо / влево')}${slider('y', 'Вверх / вниз')}${slider('border', 'Толщина обводки')}
+            <div class="field"><label>Форма</label><div class="shapes"><button data-shape="circle">Круг</button><button data-shape="rounded">Скруглённый</button><button data-shape="square">Квадрат</button><button data-shape="soft">Мягкий</button><button data-shape="pill">Капсула</button></div></div>
+            <div class="field"><label>Цвет обводки</label><div class="colors"><button data-color="black">Чёрный</button><button data-color="white">Белый</button><button data-color="purple">Фиолет.</button><button data-color="gold">Золотой</button></div></div>
             <button class="reset">По умолчанию</button></section><aside class="radar-side"><p class="caption">ПРЕДПРОСМОТР</p><div class="radar-preview"><div class="radar-preview-map"></div></div><div class="radar-status" role="status"></div><div class="actions"><button class="apply">Применить</button><button class="cancel">Отмена / Закрыть</button></div></aside></div>`;
-        root.querySelectorAll('[data-adjust]').forEach(button => button.addEventListener('click', () => {
-            const key = button.dataset.adjust;
-            draft[key] = Math.max(10, Math.min(35, draft[key] + Number(button.dataset.step) * 0.5));
+        function adjust(key, delta) {
+            const config = sliders[key];
+            draft[key] = Math.max(config.min, Math.min(config.max, draft[key] + delta * config.step));
             updateControls();
+        }
+        root.querySelectorAll('[data-adjust]').forEach(button => button.addEventListener('click', () => {
+            adjust(button.dataset.adjust, Number(button.dataset.step));
         }));
+        let dragging = null;
+        function moveSlider(event) {
+            if (!dragging) return;
+            const config = sliders[dragging.dataset.slider];
+            const rect = dragging.getBoundingClientRect();
+            if (!rect.width) return;
+            const fraction = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+            draft[dragging.dataset.slider] = Math.round((config.min + fraction * (config.max - config.min)) / config.step) * config.step;
+            updateControls();
+        }
+        root.querySelectorAll('[data-slider]').forEach(element => {
+            element.addEventListener('mousedown', event => { dragging = element; moveSlider(event); event.preventDefault(); });
+            element.addEventListener('keydown', event => {
+                if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') { adjust(element.dataset.slider, -1); event.preventDefault(); }
+                if (event.key === 'ArrowRight' || event.key === 'ArrowUp') { adjust(element.dataset.slider, 1); event.preventDefault(); }
+            });
+        });
+        document.addEventListener('mousemove', moveSlider);
+        document.addEventListener('mouseup', () => { dragging = null; });
         root.querySelectorAll('[data-shape]').forEach(button => button.addEventListener('click', () => {
             draft.shape = button.dataset.shape; updateControls();
+        }));
+        root.querySelectorAll('[data-color]').forEach(button => button.addEventListener('click', () => {
+            draft.color = button.dataset.color; updateControls();
         }));
         root.querySelector('.reset').addEventListener('click', () => { draft = { ...defaults }; updateControls(); });
         root.querySelector('.apply').addEventListener('click', save);
@@ -231,7 +292,7 @@
                 const pending = pendingSave;
                 clearTimeout(pending.timer);
                 pendingSave = null;
-                if (ok && settings && settings.width === pending.settings.width && settings.height === pending.settings.height && settings.shape === pending.settings.shape) {
+                if (ok && settings && Object.keys(defaults).every(key => settings[key] === pending.settings[key])) {
                     saved = settings;
                     if (opened) closeMenu(); else applyStyle(saved);
                 } else setStatus('Не удалось сохранить radar-settings.json. Проверь radar.log.', true);
