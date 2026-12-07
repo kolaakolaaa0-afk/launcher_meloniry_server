@@ -3,19 +3,15 @@
     if (window.__radarMenuLoaded) return;
     window.__radarMenuLoaded = true;
 
-    const defaults = { width: 21, height: 21, shape: 'circle', x: 0, y: 0, border: 3, color: 'black' };
-    const shapes = ['circle', 'rounded', 'square', 'soft', 'pill'];
-    const colors = { black: '#000000', white: '#ffffff', purple: '#8072f4', gold: '#e5b54f' };
-    const colorNames = Object.keys(colors);
+    const defaults = { width: 21, height: 21, shape: 'circle', x: 0, y: 0, border: 3, color: '#000000', enabled: true };
+    const shapes = ['circle', 'square', 'rectangle', 'oval'];
     const sliders = {
         width: { min: 10, max: 35, step: 0.5, unit: ' vh' },
         height: { min: 10, max: 35, step: 0.5, unit: ' vh' },
-        x: { min: -50, max: 50, step: 1, unit: ' vh' },
-        y: { min: -50, max: 50, step: 1, unit: ' vh' },
         border: { min: 0, max: 10, step: 1, unit: ' px' }
     };
     function shapeRadius(shape) {
-        return shape === 'circle' ? '50%' : shape === 'rounded' ? '16%' : shape === 'soft' ? '28%' : shape === 'pill' ? '40%' : '0';
+        return shape === 'circle' || shape === 'oval' ? '50%' : '0';
     }
     let saved = null;
     let draft = { ...defaults };
@@ -29,6 +25,8 @@
     let root;
     let style;
     let toastTimer;
+    let finishMoving = null;
+    let syncPalette = null;
 
     function setStatus(message, error = false) {
         if (root) {
@@ -54,8 +52,9 @@
         return value === null || (value && Number.isFinite(value.width) && value.width >= 10 && value.width <= 35 &&
             Number.isInteger(value.width * 2) && Number.isFinite(value.height) && value.height >= 10 && value.height <= 35 &&
             Number.isInteger(value.height * 2) && shapes.includes(value.shape) &&
+            ((value.shape !== 'circle' && value.shape !== 'square') || value.width === value.height) &&
             Number.isInteger(value.x) && value.x >= -50 && value.x <= 50 && Number.isInteger(value.y) && value.y >= -50 && value.y <= 50 &&
-            Number.isInteger(value.border) && value.border >= 0 && value.border <= 10 && colorNames.includes(value.color));
+            Number.isInteger(value.border) && value.border >= 0 && value.border <= 10 && /^#[0-9a-f]{6}$/.test(value.color) && typeof value.enabled === 'boolean');
     }
     function applyStyle(settings) {
         if (!settings) {
@@ -73,8 +72,9 @@
             .hud-hassle-radar { height: 35.65vh; left: 6.67vh; position: absolute; top: 6.57vh; transform-origin: left top; width: 35.83vh; }
             .hud-radmir-radar { left: ${6.58 + settings.x}vh !important; bottom: ${4.68 + settings.y}vh !important; }
             .hud-hassle-radar { left: ${6.67 + settings.x}vh !important; top: ${6.57 - settings.y}vh !important; }
+            ${settings.enabled ? '' : '.hud-radmir-radar, .hud-hassle-radar { visibility: hidden !important; }'}
             .hud-radmir-radar__map_hidden, .hud-hassle-radar__map_hidden { opacity: 0; visibility: hidden; }
-            .hud-radmir-radar__map, .hud-hassle-radar__map { box-sizing: border-box !important; flex-shrink: 0 !important; width: ${settings.width}vh !important; height: ${settings.height}vh !important; padding: 0 !important; position: relative !important; overflow: hidden !important; border: ${settings.border}px solid ${colors[settings.color]} !important; border-radius: ${radius} !important; }
+            .hud-radmir-radar__map, .hud-hassle-radar__map { box-sizing: border-box !important; flex-shrink: 0 !important; width: ${settings.width}vh !important; height: ${settings.height}vh !important; padding: 0 !important; position: relative !important; overflow: hidden !important; border: ${settings.border}px solid ${settings.color} !important; border-radius: ${radius} !important; }
             .hud-radmir-radar__map .hud-hassle-map, .hud-hassle-radar__map .hud-hassle-map { align-items: center; display: flex; justify-content: center; position: absolute !important; width: ${mapSize}vh !important; height: ${mapSize}vh !important; left: 50% !important; top: 50% !important; margin-left: -${mapSize / 2}vh !important; margin-top: -${mapSize / 2}vh !important; border-radius: 0 !important; }
             .hud-hassle-map .map-mask, .hud-hassle-map .tiles-container, .hud-hassle-map .gang-zones, .hud-hassle-map .gang-zones__wrapper, .hud-hassle-map .markers-container, .hud-hassle-map .nearby-players-container { align-items: center; display: flex; justify-content: center; position: absolute; }
             .hud-hassle-map .map-mask { height: 100%; overflow: hidden; width: 100%; z-index: 0; }
@@ -127,19 +127,21 @@
         root.querySelectorAll('[data-shape]').forEach(button => {
             button.classList.toggle('active', button.dataset.shape === draft.shape);
         });
-        root.querySelectorAll('[data-color]').forEach(button => {
-            button.classList.toggle('active', button.dataset.color === draft.color);
-        });
+        root.querySelector('.toggle').textContent = draft.enabled ? 'Выключить радар' : 'Включить радар';
+        root.querySelector('.color-value').textContent = draft.color.toUpperCase();
+        root.querySelector('.color-swatch').style.background = draft.color;
         const preview = root.querySelector('.radar-preview-map');
         preview.style.width = (draft.width / 35 * 150) + 'px';
         preview.style.height = (draft.height / 35 * 150) + 'px';
         preview.style.borderRadius = shapeRadius(draft.shape);
-        preview.style.border = draft.border + 'px solid ' + colors[draft.color];
+        preview.style.border = draft.border + 'px solid ' + draft.color;
+        preview.style.opacity = draft.enabled ? '1' : '0.25';
         applyStyle(draft);
     }
     function closeMenu() {
         if (!opened) return;
         if (pendingSave) { setStatus('Дождись завершения сохранения.', true); return; }
+        if (finishMoving) finishMoving();
         opened = false;
         root.remove();
         applyStyle(saved);
@@ -157,18 +159,20 @@
             return;
         }
         draft = { ...(saved || defaults) };
+        syncPalette();
         updateControls();
         document.body.appendChild(root);
         try { window.setCursorStatus('RadarSettings', true); }
         catch (error) { root.remove(); applyStyle(saved); setStatus('Не удалось включить курсор: ' + error.message, true); return; }
         opened = true;
-        const map = visibleMap();
-        setStatus(map ? 'Настрой форму и нажми «Применить».' : 'Игровая HTML-карта скрыта или не найдена. Проверь HUD.', !map);
+        const map = draft.enabled ? visibleMap() : document.querySelector('.hud-radmir-radar__map .hud-hassle-map, .hud-hassle-radar__map .hud-hassle-map');
+        setStatus(map ? 'Настрой радар и нажми «Применить».' : 'Игровая HTML-карта не найдена. Проверь HUD.', !map);
     }
     function save() {
         if (pendingSave) return;
         if (!hasState) { setStatus('Нет связи с radar.asi. Проверь radar.log.', true); return; }
-        if (!visibleMap()) {
+        const map = draft.enabled ? visibleMap() : document.querySelector('.hud-radmir-radar__map .hud-hassle-map, .hud-hassle-radar__map .hud-hassle-map');
+        if (!map) {
             setStatus('Игровая HTML-карта скрыта или не найдена. Настройки не сохранены.', true);
             return;
         }
@@ -187,7 +191,7 @@
             }
         }, 5000);
         setStatus('Сохранение в radar-settings.json...');
-        try { send(`/radarsave ${id} ${draft.width * 2} ${draft.height * 2} ${shapes.indexOf(draft.shape)} ${draft.x} ${draft.y} ${draft.border} ${colorNames.indexOf(draft.color)}`); }
+        try { send(`/radarsave ${id} ${draft.width * 2} ${draft.height * 2} ${shapes.indexOf(draft.shape)} ${draft.x} ${draft.y} ${draft.border} ${parseInt(draft.color.slice(1), 16)} ${draft.enabled ? 1 : 0}`); }
         catch (error) {
             clearTimeout(pendingSave.timer);
             pendingSave = null;
@@ -211,10 +215,16 @@
             #radar-settings .slider-track { position:absolute; left:0; right:0; top:9px; height:6px; background:#34394a; border-radius:3px; }
             #radar-settings .slider-fill { position:absolute; left:0; top:0; height:6px; background:#8072f4; border-radius:3px; }
             #radar-settings .slider-thumb { position:absolute; top:4px; margin-left:-8px; width:16px; height:16px; border-radius:50%; background:#c5bdff; }
-            #radar-settings .shapes, #radar-settings .colors { flex-wrap:wrap; }
-            #radar-settings .shapes button { width:33.33%; } #radar-settings .colors button { width:25%; }
+            #radar-settings .shapes { flex-wrap:wrap; }
+            #radar-settings .shapes button { width:50%; }
+            #radar-settings .palette { height:70px; position:relative; cursor:crosshair; background:linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, red); }
+            #radar-settings .hue { position:relative; height:18px; margin-top:6px; cursor:crosshair; background:linear-gradient(to right, red, yellow, lime, cyan, blue, magenta, red); }
+            #radar-settings .palette-marker, #radar-settings .hue-marker { position:absolute; width:10px; height:10px; margin:-5px 0 0 -5px; border:2px solid white; border-radius:50%; pointer-events:none; }
+            #radar-settings .color-swatch { display:inline-block; width:24px; height:18px; border:1px solid #aaa; vertical-align:middle; }
             #radar-settings button { font:inherit; cursor:pointer; color:#d8deeb; border:1px solid #31374a; background:#1b202e; border-radius:8px; padding:7px 4px; }
             #radar-settings button:hover { background:#272d40; } #radar-settings button.active { background:#302950; border-color:#8072f4; color:white; }
+            #radar-drag-handle { position:fixed; z-index:2147483646; background:rgba(128,114,244,.18); border:2px dashed #c5bdff; cursor:move; box-sizing:border-box; }
+            #radar-drag-done { position:fixed; z-index:2147483647; top:20px; left:40%; width:20%; padding:12px; color:white; background:#302950; border:1px solid #8072f4; cursor:pointer; }
             #radar-settings .radar-preview { height:195px; display:flex; align-items:center; justify-content:center; border-radius:10px; background:#151924; border:1px solid #292e3c; }
             #radar-settings .radar-preview-map { display:flex; align-items:center; justify-content:center; overflow:hidden; background:linear-gradient(135deg,#455a73,#334152 45%,#294b42 46%,#3f5b50); border:2px solid #9a8eff; transition:width .1s,height .1s,border-radius .1s; }
             #radar-settings .radar-preview-map:after { content:'▲'; color:#fff; font-size:18px; text-shadow:0 1px 5px #000; }
@@ -230,13 +240,14 @@
             return `<div class="field"><label>${title}<output data-value="${key}"></output></label><div class="slider-row"><button data-adjust="${key}" data-step="-1">−</button><div class="slider" data-slider="${key}" role="slider" tabindex="0" aria-label="${title}" aria-valuemin="${config.min}" aria-valuemax="${config.max}"><div class="slider-track"><div class="slider-fill"></div></div><div class="slider-thumb"></div></div><button data-adjust="${key}" data-step="1">+</button></div></div>`;
         }
         root.innerHTML = `<div class="radar-panel"><section class="radar-main"><h2>Настройка радара</h2><p class="sub">Команда /radar · Локальный профиль</p>
-            ${slider('width', 'Ширина')}${slider('height', 'Высота')}${slider('x', 'Вправо / влево')}${slider('y', 'Вверх / вниз')}${slider('border', 'Толщина обводки')}
-            <div class="field"><label>Форма</label><div class="shapes"><button data-shape="circle">Круг</button><button data-shape="rounded">Скруглённый</button><button data-shape="square">Квадрат</button><button data-shape="soft">Мягкий</button><button data-shape="pill">Капсула</button></div></div>
-            <div class="field"><label>Цвет обводки</label><div class="colors"><button data-color="black">Чёрный</button><button data-color="white">Белый</button><button data-color="purple">Фиолет.</button><button data-color="gold">Золотой</button></div></div>
-            <button class="reset">По умолчанию</button></section><aside class="radar-side"><p class="caption">ПРЕДПРОСМОТР</p><div class="radar-preview"><div class="radar-preview-map"></div></div><div class="radar-status" role="status"></div><div class="actions"><button class="apply">Применить</button><button class="cancel">Отмена / Закрыть</button></div></aside></div>`;
+            ${slider('width', 'Ширина')}${slider('height', 'Высота')}${slider('border', 'Толщина обводки')}
+            <div class="field"><label>Форма</label><div class="shapes"><button data-shape="square">Квадратный</button><button data-shape="rectangle">Прямоугольный</button><button data-shape="circle">Круг</button><button data-shape="oval">Овальный</button></div></div>
+            <div class="field"><label>Цвет обводки <span><span class="color-swatch"></span> <span class="color-value"></span></span></label><div class="palette"><div class="palette-marker"></div></div><div class="hue"><div class="hue-marker"></div></div></div>
+            <button class="reset">По умолчанию</button></section><aside class="radar-side"><p class="caption">ПРЕДПРОСМОТР</p><div class="radar-preview"><div class="radar-preview-map"></div></div><div class="radar-status" role="status"></div><div class="actions"><button class="move">Переместить мышкой</button><button class="toggle"></button><button class="apply">Применить</button><button class="cancel">Отмена / Закрыть</button></div></aside></div>`;
         function adjust(key, delta) {
             const config = sliders[key];
             draft[key] = Math.max(config.min, Math.min(config.max, draft[key] + delta * config.step));
+            if ((draft.shape === 'circle' || draft.shape === 'square') && (key === 'width' || key === 'height')) draft[key === 'width' ? 'height' : 'width'] = draft[key];
             updateControls();
         }
         root.querySelectorAll('[data-adjust]').forEach(button => button.addEventListener('click', () => {
@@ -249,7 +260,9 @@
             const rect = dragging.getBoundingClientRect();
             if (!rect.width) return;
             const fraction = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
-            draft[dragging.dataset.slider] = Math.round((config.min + fraction * (config.max - config.min)) / config.step) * config.step;
+            const key = dragging.dataset.slider;
+            draft[key] = Math.round((config.min + fraction * (config.max - config.min)) / config.step) * config.step;
+            if ((draft.shape === 'circle' || draft.shape === 'square') && (key === 'width' || key === 'height')) draft[key === 'width' ? 'height' : 'width'] = draft[key];
             updateControls();
         }
         root.querySelectorAll('[data-slider]').forEach(element => {
@@ -262,16 +275,83 @@
         document.addEventListener('mousemove', moveSlider);
         document.addEventListener('mouseup', () => { dragging = null; });
         root.querySelectorAll('[data-shape]').forEach(button => button.addEventListener('click', () => {
-            draft.shape = button.dataset.shape; updateControls();
+            draft.shape = button.dataset.shape;
+            if (draft.shape === 'circle' || draft.shape === 'square') draft.height = draft.width;
+            else if (draft.width === draft.height) draft.height = Math.max(10, Math.round(draft.width * 1.4) / 2);
+            updateControls();
         }));
-        root.querySelectorAll('[data-color]').forEach(button => button.addEventListener('click', () => {
-            draft.color = button.dataset.color; updateControls();
-        }));
-        root.querySelector('.reset').addEventListener('click', () => { draft = { ...defaults }; updateControls(); });
+        let hue = 0, saturation = 1, brightness = 1, colorDrag = null;
+        const palette = root.querySelector('.palette');
+        function showPalette() {
+            palette.style.background = 'linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(' + hue + ',100%,50%))';
+            const marker = root.querySelector('.palette-marker');
+            marker.style.left = (saturation * 100) + '%'; marker.style.top = ((1 - brightness) * 100) + '%';
+            const hueMarker = root.querySelector('.hue-marker');
+            hueMarker.style.left = (hue / 360 * 100) + '%'; hueMarker.style.top = '50%';
+        }
+        syncPalette = function () {
+            const rgb = [1, 3, 5].map(i => parseInt(draft.color.substr(i, 2), 16) / 255);
+            const max = Math.max(...rgb), min = Math.min(...rgb), delta = max - min;
+            brightness = max; saturation = max ? delta / max : 0;
+            if (!delta) hue = 0;
+            else if (max === rgb[0]) hue = 60 * (((rgb[1] - rgb[2]) / delta + 6) % 6);
+            else if (max === rgb[1]) hue = 60 * ((rgb[2] - rgb[0]) / delta + 2);
+            else hue = 60 * ((rgb[0] - rgb[1]) / delta + 4);
+            showPalette();
+        };
+        function selectColor(event) {
+            if (!colorDrag) return;
+            const rect = colorDrag.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+            const y = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+            if (colorDrag === palette) { saturation = x; brightness = 1 - y; } else hue = x * 360;
+            const f = n => { const k = (n + hue / 60) % 6; return brightness - brightness * saturation * Math.max(0, Math.min(k, 4 - k, 1)); };
+            draft.color = '#' + [f(5), f(3), f(1)].map(n => Math.round(n * 255).toString(16).padStart(2, '0')).join('');
+            showPalette();
+            updateControls();
+        }
+        [palette, root.querySelector('.hue')].forEach(element => element.addEventListener('mousedown', event => { colorDrag = element; selectColor(event); event.preventDefault(); }));
+        document.addEventListener('mousemove', selectColor);
+        document.addEventListener('mouseup', () => { colorDrag = null; });
+        root.querySelector('.toggle').addEventListener('click', () => { draft.enabled = !draft.enabled; updateControls(); });
+        let moveHandle = null, moveDone = null, moveOrigin = null;
+        finishMoving = function () {
+            if (!moveHandle) return;
+            moveHandle.remove(); moveDone.remove(); moveHandle = null; moveDone = null; moveOrigin = null;
+            root.style.display = ''; updateControls();
+        };
+        function placeHandle() {
+            const map = visibleMap();
+            if (!map || !moveHandle) { finishMoving(); setStatus('Радар не найден для перемещения.', true); return; }
+            const rect = map.parentElement.getBoundingClientRect();
+            moveHandle.style.left = rect.left + 'px'; moveHandle.style.top = rect.top + 'px';
+            moveHandle.style.width = rect.width + 'px'; moveHandle.style.height = rect.height + 'px';
+        }
+        root.querySelector('.move').addEventListener('click', () => {
+            if (!draft.enabled || !visibleMap()) { setStatus('Включи радар перед перемещением.', true); return; }
+            root.style.display = 'none';
+            moveHandle = document.createElement('div'); moveHandle.id = 'radar-drag-handle';
+            moveDone = document.createElement('button'); moveDone.id = 'radar-drag-done'; moveDone.textContent = 'Готово — вернуться в меню';
+            document.body.appendChild(moveHandle); document.body.appendChild(moveDone);
+            moveHandle.addEventListener('mousedown', event => { moveOrigin = { x: event.clientX, y: event.clientY, dx: draft.x, dy: draft.y }; event.preventDefault(); });
+            moveDone.addEventListener('click', finishMoving); placeHandle();
+        });
+        document.addEventListener('mousemove', event => {
+            if (!moveOrigin || !moveHandle || !window.innerHeight) return;
+            draft.x = Math.max(-50, Math.min(50, Math.round(moveOrigin.dx + (event.clientX - moveOrigin.x) * 100 / window.innerHeight)));
+            draft.y = Math.max(-50, Math.min(50, Math.round(moveOrigin.dy - (event.clientY - moveOrigin.y) * 100 / window.innerHeight)));
+            applyStyle(draft); placeHandle();
+        });
+        document.addEventListener('mouseup', () => { moveOrigin = null; });
+        root.querySelector('.reset').addEventListener('click', () => { draft = { ...defaults }; syncPalette(); updateControls(); });
         root.querySelector('.apply').addEventListener('click', save);
         root.querySelector('.cancel').addEventListener('click', closeMenu);
         document.addEventListener('keydown', event => {
-            if (opened && event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); closeMenu(); }
+            if (opened && event.key === 'Escape') {
+                event.preventDefault(); event.stopImmediatePropagation();
+                if (moveHandle) finishMoving(); else closeMenu();
+            }
         }, true);
         applyStyle(saved);
         let pendingTimer = null;
