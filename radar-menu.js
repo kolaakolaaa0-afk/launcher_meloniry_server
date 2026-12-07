@@ -44,10 +44,16 @@
             Number.isInteger(value.height * 2) && shapes.includes(value.shape));
     }
     function applyStyle(settings) {
-        if (!settings) { style.textContent = ''; return; }
+        if (!settings) {
+            if (style) style.remove();
+            style = null;
+            return;
+        }
         const radius = settings.shape === 'circle' ? '50%' : settings.shape === 'rounded' ? '16%' : '0';
         const mapSize = Math.ceil(Math.hypot(settings.width, settings.height) * 100) / 100;
-        style.textContent = `
+        const nextStyle = document.createElement('style');
+        nextStyle.id = 'radar-map-style';
+        nextStyle.textContent = `
             .hud-radmir-radar { align-items: flex-end; bottom: 4.68vh; display: flex; height: 25.93vh; justify-content: center; left: 6.58vh; position: absolute; text-align: center; width: 25.93vh; }
             .hud-radmir-radar__radar { align-items: center; display: flex; justify-content: center; position: relative; width: ${settings.width}vh !important; height: ${settings.height}vh !important; }
             .hud-hassle-radar { height: 35.65vh; left: 6.67vh; position: absolute; top: 6.57vh; transform-origin: left top; width: 35.83vh; }
@@ -69,12 +75,31 @@
             .hud-hassle-map .player-icon img { height: 48px; width: 48px; }
             .hud-radmir-radar__map .hud-hassle-map .map-mask, .hud-hassle-radar__map .hud-hassle-map .map-mask { box-sizing: border-box !important; border: 0 !important; border-radius: 0 !important; }
             .hud-radmir-radar__map .hud-radmir-radar__radar-border, .hud-radmir-radar__radar > .hud-radmir-radar__radar-border_new-year, .hud-hassle-radar__map .hud-hassle-radar__map-new-year-border { display: none !important; }
-            .hud-radmir-radar__map::after, .hud-hassle-radar__map::after { content: ''; position: absolute; inset: 0; border: 3px solid #000; border-radius: inherit; box-sizing: border-box; pointer-events: none; z-index: 100; }
+            .hud-radmir-radar__map::after, .hud-hassle-radar__map::after { content: ''; position: absolute; left: 0; right: 0; top: 0; bottom: 0; border: 3px solid #000; border-radius: inherit; box-sizing: border-box; pointer-events: none; z-index: 100; }
         `;
+        document.head.appendChild(nextStyle);
+        if (style) style.remove();
+        style = nextStyle;
+    }
+    function visibleMap() {
+        const maps = document.querySelectorAll('.hud-radmir-radar__map .hud-hassle-map, .hud-hassle-radar__map .hud-hassle-map');
+        for (const map of maps) {
+            let node = map;
+            let visible = true;
+            while (node && node.nodeType === 1) {
+                const computed = window.getComputedStyle(node);
+                if (computed.display === 'none' || computed.visibility === 'hidden' || parseFloat(computed.opacity) === 0) {
+                    visible = false;
+                    break;
+                }
+                node = node.parentElement;
+            }
+            const rect = map.getBoundingClientRect();
+            if (visible && rect.width > 0 && rect.height > 0) return map;
+        }
+        return null;
     }
     function updateControls() {
-        root.querySelector('[name="width"]').value = draft.width;
-        root.querySelector('[name="height"]').value = draft.height;
         root.querySelector('[data-value="width"]').textContent = draft.width + ' vh';
         root.querySelector('[data-value="height"]').textContent = draft.height + ' vh';
         root.querySelectorAll('[data-shape]').forEach(button => {
@@ -111,14 +136,14 @@
         try { window.setCursorStatus('RadarSettings', true); }
         catch (error) { root.remove(); applyStyle(saved); setStatus('Не удалось включить курсор: ' + error.message, true); return; }
         opened = true;
-        const map = document.querySelector('.hud-radmir-radar__map .hud-hassle-map, .hud-hassle-radar__map .hud-hassle-map');
-        setStatus(map ? 'Изменения видны сразу. Сохрани их кнопкой «Применить».' : 'Радар не найден. Проверь, что HUD включён.', !map);
+        const map = visibleMap();
+        setStatus(map ? 'Настрой форму и нажми «Применить».' : 'Игровая HTML-карта скрыта или не найдена. Проверь HUD.', !map);
     }
     function save() {
         if (pendingSave) return;
         if (!hasState) { setStatus('Нет связи с radar.asi. Проверь radar.log.', true); return; }
-        if (!document.querySelector('.hud-radmir-radar__map .hud-hassle-map, .hud-hassle-radar__map .hud-hassle-map')) {
-            setStatus('Радар не найден. Включи HUD и повтори попытку.', true);
+        if (!visibleMap()) {
+            setStatus('Игровая HTML-карта скрыта или не найдена. Настройки не сохранены.', true);
             return;
         }
         const module = typeof loaderModule !== 'undefined' ? loaderModule : window.loaderModule;
@@ -144,21 +169,18 @@
         }
     }
     function init() {
-        style = document.createElement('style');
-        style.id = 'radar-map-style';
-        document.head.appendChild(style);
         const css = document.createElement('style');
         css.textContent = `
             @font-face { font-family: 'Radar Open Sans'; src: url('./assets/HassleOpenSans-Regular.ttf') format('truetype'); font-style: normal; font-weight: 400; }
-            #radar-settings { position:fixed; inset:0; z-index:2147483646; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.52); font:14px 'Radar Open Sans','Hassle Open Sans',sans-serif; color:#f2f4f8; pointer-events:auto; }
+            #radar-settings { position:fixed; left:0; right:0; top:0; bottom:0; z-index:2147483646; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.52); font:14px 'Radar Open Sans','Hassle Open Sans',sans-serif; color:#f2f4f8; pointer-events:auto; }
             #radar-settings * { box-sizing:border-box; font-family:'Radar Open Sans','Hassle Open Sans',sans-serif !important; }
-            #radar-settings .radar-panel { width:min(740px,95vw); max-height:95vh; overflow:auto; border:1px solid #303546; border-radius:14px; background:#12151e; box-shadow:0 20px 70px #000b; display:grid; grid-template-columns: 3fr 2fr; }
+            #radar-settings .radar-panel { width:740px; max-width:95vw; max-height:95vh; overflow:auto; border:1px solid #303546; border-radius:14px; background:#12151e; box-shadow:0 20px 70px rgba(0,0,0,.7); display:flex; }
             #radar-settings .radar-main, #radar-settings .radar-side { padding:24px; }
-            #radar-settings .radar-side { background:#0f121a; border-left:1px solid #282d3c; }
+            #radar-settings .radar-main { width:60%; } #radar-settings .radar-side { width:40%; background:#0f121a; border-left:1px solid #282d3c; }
             #radar-settings h2 { margin:0 0 4px; font-size:20px; } #radar-settings .sub { color:#8f96a8; font-size:12px; margin:0 0 25px; }
             #radar-settings .field { margin:0 0 24px; } #radar-settings .field label { display:flex; justify-content:space-between; margin-bottom:12px; } #radar-settings output { color:#a99dfc; }
-            #radar-settings input[type=range] { width:100%; accent-color:#8072f4; cursor:pointer; }
-            #radar-settings .shapes { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+            #radar-settings .adjust, #radar-settings .shapes { display:flex; }
+            #radar-settings .adjust button { width:50%; } #radar-settings .shapes button { width:33.33%; }
             #radar-settings button { font:inherit; cursor:pointer; color:#d8deeb; border:1px solid #31374a; background:#1b202e; border-radius:8px; padding:11px 6px; }
             #radar-settings button:hover { background:#272d40; } #radar-settings button.active { background:#302950; border-color:#8072f4; color:white; }
             #radar-settings .radar-preview { height:195px; display:flex; align-items:center; justify-content:center; border-radius:10px; background:#151924; border:1px solid #292e3c; }
@@ -166,19 +188,20 @@
             #radar-settings .radar-preview-map:after { content:'▲'; color:#fff; font-size:18px; text-shadow:0 1px 5px #000; }
             #radar-settings .caption { color:#8f96a8; margin:0 0 10px; font-size:12px; }
             #radar-settings .radar-status { min-height:50px; color:#8f96a8; font-size:12px; margin:15px 0; } #radar-settings .radar-status.error { color:#ff8585; }
-            #radar-settings .actions { display:grid; gap:8px; } #radar-settings .apply { background:#6c5ce7; border-color:#6c5ce7; color:white; } #radar-settings .apply:hover { background:#8072f4; }
-            @media(max-width:600px) { #radar-settings .radar-panel { grid-template-columns:1fr; } #radar-settings .radar-side { border-left:0; border-top:1px solid #282d3c; } #radar-settings .radar-preview { height:125px; } }
+            #radar-settings .actions button { display:block; width:100%; margin-bottom:8px; } #radar-settings .apply { background:#6c5ce7; border-color:#6c5ce7; color:white; } #radar-settings .apply:hover { background:#8072f4; }
         `;
         document.head.appendChild(css);
         root = document.createElement('div');
         root.id = 'radar-settings';
         root.innerHTML = `<div class="radar-panel"><section class="radar-main"><h2>Настройка радара</h2><p class="sub">Команда /radar · Локальный профиль</p>
-            <div class="field"><label>Ширина <output data-value="width"></output></label><input name="width" type="range" min="10" max="35" step="0.5"></div>
-            <div class="field"><label>Высота <output data-value="height"></output></label><input name="height" type="range" min="10" max="35" step="0.5"></div>
+            <div class="field"><label>Ширина <output data-value="width"></output></label><div class="adjust"><button data-adjust="width" data-step="-1">−</button><button data-adjust="width" data-step="1">+</button></div></div>
+            <div class="field"><label>Высота <output data-value="height"></output></label><div class="adjust"><button data-adjust="height" data-step="-1">−</button><button data-adjust="height" data-step="1">+</button></div></div>
             <div class="field"><label>Форма</label><div class="shapes"><button data-shape="circle">Круг</button><button data-shape="rounded">Скруглённый</button><button data-shape="square">Квадрат</button></div></div>
             <button class="reset">По умолчанию</button></section><aside class="radar-side"><p class="caption">ПРЕДПРОСМОТР</p><div class="radar-preview"><div class="radar-preview-map"></div></div><div class="radar-status" role="status"></div><div class="actions"><button class="apply">Применить</button><button class="cancel">Отмена / Закрыть</button></div></aside></div>`;
-        root.querySelectorAll('input[type="range"]').forEach(input => input.addEventListener('input', () => {
-            draft[input.name] = Number(input.value); updateControls();
+        root.querySelectorAll('[data-adjust]').forEach(button => button.addEventListener('click', () => {
+            const key = button.dataset.adjust;
+            draft[key] = Math.max(10, Math.min(35, draft[key] + Number(button.dataset.step) * 0.5));
+            updateControls();
         }));
         root.querySelectorAll('[data-shape]').forEach(button => button.addEventListener('click', () => {
             draft.shape = button.dataset.shape; updateControls();
