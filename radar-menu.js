@@ -70,7 +70,7 @@
             .hud-radmir-radar { align-items: flex-end; bottom: 4.68vh; display: flex; height: 25.93vh; justify-content: center; left: 6.58vh; position: absolute; text-align: center; width: 25.93vh; }
             .hud-radmir-radar__radar { align-items: center; display: flex; justify-content: center; position: relative; width: ${settings.width}vh !important; height: ${settings.height}vh !important; }
             .hud-hassle-radar { height: 35.65vh; left: 6.67vh; position: absolute; top: 6.57vh; transform-origin: left top; width: 35.83vh; }
-            .hud-radmir-radar { left: ${6.58 + settings.x}vh !important; bottom: ${4.68 + settings.y}vh !important; }
+            .hud-radmir-radar { left: ${9.045 + settings.x}vh !important; bottom: ${4.68 + settings.y}vh !important; width: ${settings.width}vh !important; }
             .hud-hassle-radar { left: ${6.67 + settings.x}vh !important; top: ${6.57 - settings.y}vh !important; }
             ${settings.enabled ? '' : '.hud-radmir-radar, .hud-hassle-radar { visibility: hidden !important; }'}
             .hud-radmir-radar__map_hidden, .hud-hassle-radar__map_hidden { opacity: 0; visibility: hidden; }
@@ -315,35 +315,75 @@
         document.addEventListener('mousemove', selectColor);
         document.addEventListener('mouseup', () => { colorDrag = null; });
         root.querySelector('.toggle').addEventListener('click', () => { draft.enabled = !draft.enabled; updateControls(); });
-        let moveHandle = null, moveDone = null, moveOrigin = null;
+        let moveHandle = null, moveDone = null, moveOrigin = null, moveTarget = null, moveFrame = null;
+        let originalPosition = null;
+        function restorePosition() {
+            if (!moveTarget || !originalPosition) return;
+            Object.keys(originalPosition).forEach(key => {
+                const original = originalPosition[key];
+                if (original.value) moveTarget.style.setProperty(key, original.value, original.priority);
+                else moveTarget.style.removeProperty(key);
+            });
+            originalPosition = null;
+        }
+        function flushMovement() {
+            moveFrame = null;
+            if (!moveOrigin || !moveHandle || !moveTarget) return;
+            if (!document.documentElement.contains(moveTarget)) {
+                finishMoving(); setStatus('Радар исчез во время перемещения.', true); return;
+            }
+            const mobile = moveTarget.classList.contains('hud-hassle-radar');
+            moveTarget.style.setProperty('left', ((mobile ? 6.67 : 9.045) + draft.x) + 'vh', 'important');
+            moveTarget.style.setProperty(mobile ? 'top' : 'bottom', ((mobile ? 6.57 - draft.y : 4.68 + draft.y)) + 'vh', 'important');
+            moveHandle.style.left = (moveOrigin.left + (draft.x - moveOrigin.dx) * moveOrigin.pixelsPerVh) + 'px';
+            moveHandle.style.top = (moveOrigin.top - (draft.y - moveOrigin.dy) * moveOrigin.pixelsPerVh) + 'px';
+        }
+        function endMovement() {
+            if (moveFrame !== null) { cancelAnimationFrame(moveFrame); flushMovement(); }
+            if (!moveOrigin) return;
+            restorePosition();
+            moveOrigin = null;
+            applyStyle(draft);
+        }
         finishMoving = function () {
             if (!moveHandle) return;
-            moveHandle.remove(); moveDone.remove(); moveHandle = null; moveDone = null; moveOrigin = null;
+            endMovement();
+            moveHandle.remove(); moveDone.remove(); moveHandle = null; moveDone = null; moveTarget = null;
             root.style.display = ''; updateControls();
         };
-        function placeHandle() {
-            const map = visibleMap();
-            if (!map || !moveHandle) { finishMoving(); setStatus('Радар не найден для перемещения.', true); return; }
-            const rect = map.parentElement.getBoundingClientRect();
-            moveHandle.style.left = rect.left + 'px'; moveHandle.style.top = rect.top + 'px';
-            moveHandle.style.width = rect.width + 'px'; moveHandle.style.height = rect.height + 'px';
-        }
         root.querySelector('.move').addEventListener('click', () => {
-            if (!draft.enabled || !visibleMap()) { setStatus('Включи радар перед перемещением.', true); return; }
+            const map = draft.enabled && visibleMap();
+            if (!map) { setStatus('Включи радар перед перемещением.', true); return; }
+            const target = map.closest('.hud-radmir-radar, .hud-hassle-radar');
+            if (!target) { setStatus('Контейнер радара не найден.', true); return; }
+            moveTarget = target;
             root.style.display = 'none';
             moveHandle = document.createElement('div'); moveHandle.id = 'radar-drag-handle';
             moveDone = document.createElement('button'); moveDone.id = 'radar-drag-done'; moveDone.textContent = 'Готово — вернуться в меню';
+            const rect = map.parentElement.getBoundingClientRect();
+            moveHandle.style.left = rect.left + 'px'; moveHandle.style.top = rect.top + 'px';
+            moveHandle.style.width = rect.width + 'px'; moveHandle.style.height = rect.height + 'px';
             document.body.appendChild(moveHandle); document.body.appendChild(moveDone);
-            moveHandle.addEventListener('mousedown', event => { moveOrigin = { x: event.clientX, y: event.clientY, dx: draft.x, dy: draft.y }; event.preventDefault(); });
-            moveDone.addEventListener('click', finishMoving); placeHandle();
+            moveHandle.addEventListener('mousedown', event => {
+                const targetRect = moveTarget.getBoundingClientRect();
+                const scale = moveTarget.offsetWidth ? targetRect.width / moveTarget.offsetWidth : 1;
+                const handleRect = moveHandle.getBoundingClientRect();
+                if (!window.innerHeight || !scale) { setStatus('Не удалось определить масштаб радара.', true); return; }
+                const vertical = moveTarget.classList.contains('hud-hassle-radar') ? 'top' : 'bottom';
+                originalPosition = {};
+                ['left', vertical].forEach(key => { originalPosition[key] = { value: moveTarget.style.getPropertyValue(key), priority: moveTarget.style.getPropertyPriority(key) }; });
+                moveOrigin = { x: event.clientX, y: event.clientY, dx: draft.x, dy: draft.y, left: handleRect.left, top: handleRect.top, pixelsPerVh: window.innerHeight * scale / 100 };
+                event.preventDefault();
+            });
+            moveDone.addEventListener('click', finishMoving);
         });
         document.addEventListener('mousemove', event => {
-            if (!moveOrigin || !moveHandle || !window.innerHeight) return;
-            draft.x = Math.max(-50, Math.min(50, Math.round(moveOrigin.dx + (event.clientX - moveOrigin.x) * 100 / window.innerHeight)));
-            draft.y = Math.max(-50, Math.min(50, Math.round(moveOrigin.dy - (event.clientY - moveOrigin.y) * 100 / window.innerHeight)));
-            applyStyle(draft); placeHandle();
+            if (!moveOrigin || !moveHandle) return;
+            draft.x = Math.max(-50, Math.min(50, Math.round(moveOrigin.dx + (event.clientX - moveOrigin.x) / moveOrigin.pixelsPerVh)));
+            draft.y = Math.max(-50, Math.min(50, Math.round(moveOrigin.dy - (event.clientY - moveOrigin.y) / moveOrigin.pixelsPerVh)));
+            if (moveFrame === null) moveFrame = requestAnimationFrame(flushMovement);
         });
-        document.addEventListener('mouseup', () => { moveOrigin = null; });
+        document.addEventListener('mouseup', endMovement);
         root.querySelector('.reset').addEventListener('click', () => { draft = { ...defaults }; syncPalette(); updateControls(); });
         root.querySelector('.apply').addEventListener('click', save);
         root.querySelector('.cancel').addEventListener('click', closeMenu);
