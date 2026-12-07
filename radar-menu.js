@@ -23,12 +23,12 @@
             const status = root.querySelector('.radar-status');
             status.textContent = message;
             status.classList.toggle('error', error);
-            if (error && root.hidden) {
+            if (error && !opened) {
                 let toast = document.getElementById('radar-error');
                 if (!toast) {
                     toast = document.createElement('div');
                     toast.id = 'radar-error';
-                    toast.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:2147483647;padding:12px 16px;background:#231b25;color:#ff9b9b;border:1px solid #b25464;border-radius:8px;font:14px Arial;pointer-events:none';
+                    toast.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:2147483647;padding:12px 16px;background:#231b25;color:#ff9b9b;border:1px solid #b25464;border-radius:8px;font:14px "Radar Open Sans", "Hassle Open Sans", sans-serif;pointer-events:none';
                     document.body.appendChild(toast);
                 }
                 toast.textContent = '[RADAR] ' + message;
@@ -72,7 +72,7 @@
         if (!opened) return;
         if (pendingSave) { setStatus('Дождись завершения сохранения.', true); return; }
         opened = false;
-        root.hidden = true;
+        root.remove();
         applyStyle(saved);
         try { window.setCursorStatus('RadarSettings', false); }
         catch (error) { console.error('[RADAR] Не удалось освободить курсор:', error); }
@@ -89,9 +89,9 @@
         }
         draft = { ...(saved || defaults) };
         updateControls();
-        root.hidden = false;
+        document.body.appendChild(root);
         try { window.setCursorStatus('RadarSettings', true); }
-        catch (error) { root.hidden = true; applyStyle(saved); setStatus('Не удалось включить курсор: ' + error.message, true); return; }
+        catch (error) { root.remove(); applyStyle(saved); setStatus('Не удалось включить курсор: ' + error.message, true); return; }
         opened = true;
         const map = document.querySelector('.hud-radmir-radar__map .hud-hassle-map, .hud-hassle-radar__map .hud-hassle-map');
         setStatus(map ? 'Изменения видны сразу. Сохрани их кнопкой «Применить».' : 'Радар не найден. Проверь, что HUD включён.', !map);
@@ -99,7 +99,8 @@
     function save() {
         if (pendingSave) return;
         if (!hasState) { setStatus('Нет связи с radar.asi. Проверь radar.log.', true); return; }
-        const chat = window.loaderModule && window.loaderModule.game && window.loaderModule.game.chat;
+        const module = typeof loaderModule !== 'undefined' ? loaderModule : window.loaderModule;
+        const chat = module && module.game && module.game.chat;
         const send = chat && typeof chat.sendInput === 'function' ? command => chat.sendInput(command) :
             typeof window.sendChatInput === 'function' ? command => window.sendChatInput(command) : null;
         if (!send) { setStatus('Не найден API чата для сохранения. Проверь совместимость клиента.', true); return; }
@@ -126,9 +127,9 @@
         document.head.appendChild(style);
         const css = document.createElement('style');
         css.textContent = `
-            #radar-settings { position:fixed; inset:0; z-index:2147483646; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.52); font:14px 'Segoe UI',Arial,sans-serif; color:#f2f4f8; pointer-events:auto; }
-            #radar-settings[hidden] { display:none !important; }
-            #radar-settings * { box-sizing:border-box; }
+            @font-face { font-family: 'Radar Open Sans'; src: url('./assets/HassleOpenSans-Regular.ttf') format('truetype'); font-style: normal; font-weight: 400; }
+            #radar-settings { position:fixed; inset:0; z-index:2147483646; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.52); font:14px 'Radar Open Sans','Hassle Open Sans',sans-serif; color:#f2f4f8; pointer-events:auto; }
+            #radar-settings * { box-sizing:border-box; font-family:'Radar Open Sans','Hassle Open Sans',sans-serif !important; }
             #radar-settings .radar-panel { width:min(740px,95vw); max-height:95vh; overflow:auto; border:1px solid #303546; border-radius:14px; background:#12151e; box-shadow:0 20px 70px #000b; display:grid; grid-template-columns: 3fr 2fr; }
             #radar-settings .radar-main, #radar-settings .radar-side { padding:24px; }
             #radar-settings .radar-side { background:#0f121a; border-left:1px solid #282d3c; }
@@ -149,13 +150,11 @@
         document.head.appendChild(css);
         root = document.createElement('div');
         root.id = 'radar-settings';
-        root.hidden = true;
         root.innerHTML = `<div class="radar-panel"><section class="radar-main"><h2>Настройка радара</h2><p class="sub">Команда /radar · Локальный профиль</p>
             <div class="field"><label>Ширина <output data-value="width"></output></label><input name="width" type="range" min="10" max="35" step="0.5"></div>
             <div class="field"><label>Высота <output data-value="height"></output></label><input name="height" type="range" min="10" max="35" step="0.5"></div>
             <div class="field"><label>Форма</label><div class="shapes"><button data-shape="circle">Круг</button><button data-shape="rounded">Скруглённый</button><button data-shape="square">Квадрат</button></div></div>
             <button class="reset">По умолчанию</button></section><aside class="radar-side"><p class="caption">ПРЕДПРОСМОТР</p><div class="radar-preview"><div class="radar-preview-map"></div></div><div class="radar-status" role="status"></div><div class="actions"><button class="apply">Применить</button><button class="cancel">Отмена / Закрыть</button></div></aside></div>`;
-        document.body.appendChild(root);
         root.querySelectorAll('input[type="range"]').forEach(input => input.addEventListener('input', () => {
             draft[input.name] = Number(input.value); updateControls();
         }));
@@ -179,7 +178,9 @@
                 hasState = true;
                 saved = settings;
                 requestId = request;
+                lastSignal = value;
                 if (!opened) applyStyle(saved);
+                return;
             }
             if (pendingSave && request === pendingSave.id) {
                 const pending = pendingSave;
