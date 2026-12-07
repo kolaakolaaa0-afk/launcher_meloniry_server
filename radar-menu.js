@@ -3,12 +3,12 @@
     if (window.__radarMenuLoaded) return;
     window.__radarMenuLoaded = true;
 
-    const defaults = { width: 18, height: 18, shape: 'circle', x: 0, y: 0, border: 3, color: '#000000', enabled: true };
+    const defaults = { width: 21.5, height: 21.5, shape: 'circle', x: 0, y: 0, border: 3, color: '#000000', enabled: true };
     const shapes = ['circle', 'square', 'rectangle', 'oval'];
     const shapePresets = {
-        circle: { width: 18, height: 18, lift: 0 },
-        square: { width: 17, height: 17, lift: 0 },
-        rectangle: { width: 26, height: 18, lift: 3 },
+        circle: { width: 21.5, height: 21.5, lift: 0 },
+        square: { width: 22, height: 22, lift: 0 },
+        rectangle: { width: 27, height: 18, lift: 3 },
         oval: { width: 26, height: 22, lift: 3 }
     };
     const sliders = {
@@ -78,7 +78,6 @@
             .hud-hassle-radar { height: 35.65vh; left: 6.67vh; position: absolute; top: 6.57vh; transform-origin: left top; width: 35.83vh; }
             .hud-radmir-radar { left: ${9.045 + settings.x}vh !important; bottom: ${4.68 + settings.y}vh !important; width: ${settings.width}vh !important; }
             .hud-hassle-radar { left: ${6.67 + settings.x}vh !important; top: ${6.57 - settings.y}vh !important; }
-            ${settings.enabled ? '' : '.hud-radmir-radar, .hud-hassle-radar { visibility: hidden !important; }'}
             .hud-radmir-radar__map_hidden, .hud-hassle-radar__map_hidden { opacity: 0; visibility: hidden; }
             .hud-radmir-radar__map, .hud-hassle-radar__map { box-sizing: border-box !important; flex-shrink: 0 !important; width: ${settings.width}vh !important; height: ${settings.height}vh !important; padding: 0 !important; position: relative !important; overflow: hidden !important; border: ${settings.border}px solid ${settings.color} !important; border-radius: ${radius} !important; }
             .hud-radmir-radar__map .hud-hassle-map, .hud-hassle-radar__map .hud-hassle-map { align-items: center; display: flex; justify-content: center; position: absolute !important; width: ${mapSize}vh !important; height: ${mapSize}vh !important; left: 50% !important; top: 50% !important; margin-left: -${mapSize / 2}vh !important; margin-top: -${mapSize / 2}vh !important; border-radius: 0 !important; }
@@ -133,7 +132,6 @@
         root.querySelectorAll('[data-shape]').forEach(button => {
             button.classList.toggle('active', button.dataset.shape === draft.shape);
         });
-        root.querySelector('.toggle').textContent = draft.enabled ? 'Выключить радар' : 'Включить радар';
         root.querySelector('.color-value').textContent = draft.color.toUpperCase();
         root.querySelector('.color-swatch').style.background = draft.color;
         const preview = root.querySelector('.radar-preview-map');
@@ -141,7 +139,6 @@
         preview.style.height = (draft.height / 35 * 150) + 'px';
         preview.style.borderRadius = shapeRadius(draft.shape);
         preview.style.border = draft.border + 'px solid ' + draft.color;
-        preview.style.opacity = draft.enabled ? '1' : '0.25';
         applyStyle(draft);
     }
     function closeMenu() {
@@ -164,20 +161,20 @@
             setStatus('Сначала закрой чат или другое окно.', true);
             return;
         }
-        draft = { ...(saved || defaults) };
+        draft = { ...(saved || defaults), enabled: true };
         syncPalette();
         updateControls();
         document.body.appendChild(root);
         try { window.setCursorStatus('RadarSettings', true); }
         catch (error) { root.remove(); applyStyle(saved); setStatus('Не удалось включить курсор: ' + error.message, true); return; }
         opened = true;
-        const map = draft.enabled ? visibleMap() : document.querySelector('.hud-radmir-radar__map .hud-hassle-map, .hud-hassle-radar__map .hud-hassle-map');
+        const map = visibleMap();
         setStatus(map ? 'Настрой радар и нажми «Применить».' : 'Игровая HTML-карта не найдена. Проверь HUD.', !map);
     }
     function save() {
         if (pendingSave) return;
         if (!hasState) { setStatus('Нет связи с radar.asi. Проверь radar.log.', true); return; }
-        const map = draft.enabled ? visibleMap() : document.querySelector('.hud-radmir-radar__map .hud-hassle-map, .hud-hassle-radar__map .hud-hassle-map');
+        const map = visibleMap();
         if (!map) {
             setStatus('Игровая HTML-карта скрыта или не найдена. Настройки не сохранены.', true);
             return;
@@ -249,7 +246,7 @@
             ${slider('width', 'Ширина')}${slider('height', 'Высота')}${slider('border', 'Толщина обводки')}
             <div class="field"><label>Форма</label><div class="shapes"><button data-shape="square">Квадратный</button><button data-shape="rectangle">Прямоугольный</button><button data-shape="circle">Круг</button><button data-shape="oval">Овальный</button></div></div>
             <div class="field"><label>Цвет обводки <span><span class="color-swatch"></span> <span class="color-value"></span></span></label><div class="palette"><div class="palette-marker"></div></div><div class="hue"><div class="hue-marker"></div></div></div>
-            <button class="reset">По умолчанию</button></section><aside class="radar-side"><p class="caption">ПРЕДПРОСМОТР</p><div class="radar-preview"><div class="radar-preview-map"></div></div><div class="radar-status" role="status"></div><div class="actions"><button class="move">Переместить мышкой</button><button class="toggle"></button><button class="apply">Применить</button><button class="cancel">Отмена / Закрыть</button></div></aside></div>`;
+            <button class="reset">По умолчанию</button></section><aside class="radar-side"><p class="caption">ПРЕДПРОСМОТР</p><div class="radar-preview"><div class="radar-preview-map"></div></div><div class="radar-status" role="status"></div><div class="actions"><button class="move">Переместить мышкой</button><button class="apply">Применить</button><button class="cancel">Отмена / Закрыть</button></div></aside></div>`;
         function adjust(key, delta) {
             const config = sliders[key];
             draft[key] = Math.max(config.min, Math.min(config.max, draft[key] + delta * config.step));
@@ -322,7 +319,6 @@
         [palette, root.querySelector('.hue')].forEach(element => element.addEventListener('mousedown', event => { colorDrag = element; selectColor(event); event.preventDefault(); }));
         document.addEventListener('mousemove', selectColor);
         document.addEventListener('mouseup', () => { colorDrag = null; });
-        root.querySelector('.toggle').addEventListener('click', () => { draft.enabled = !draft.enabled; updateControls(); });
         let moveHandle = null, moveDone = null, moveOrigin = null, moveTarget = null, moveFrame = null;
         let originalPosition = null;
         function restorePosition() {
@@ -360,8 +356,8 @@
             root.style.display = ''; updateControls();
         };
         root.querySelector('.move').addEventListener('click', () => {
-            const map = draft.enabled && visibleMap();
-            if (!map) { setStatus('Включи радар перед перемещением.', true); return; }
+            const map = visibleMap();
+            if (!map) { setStatus('Игровая HTML-карта скрыта или не найдена.', true); return; }
             const target = map.closest('.hud-radmir-radar, .hud-hassle-radar');
             if (!target) { setStatus('Контейнер радара не найден.', true); return; }
             moveTarget = target;
