@@ -192,6 +192,14 @@
                 } else setStatus('Не удалось сохранить radar-settings.json. Проверь radar.log.', true);
             }
             if (value === lastSignal) return;
+            if (value < lastSignal) {
+                lastSignal = value;
+                clearTimeout(pendingTimer);
+                saved = settings;
+                requestId = request;
+                if (!opened) applyStyle(saved);
+                return;
+            }
             lastSignal = value;
             clearTimeout(pendingTimer);
             let attempts = 0;
