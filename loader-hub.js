@@ -49,6 +49,13 @@
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://example.com/build-4/hud.css',
                 urls: []
+            },
+            {
+                id: 5,
+                name: 'Performance / Lite Pack',
+                cssMatch: 'hud.css',
+                cssOverrideUrl: 'https://example.com/build-5/hud.css',
+                urls: []
             }
         ]
     };
@@ -295,9 +302,9 @@
             head.prepend(meta);
         }
 
-        if (!document.getElementById('radmir-hub-font')) {
+        if (!document.getElementById('wbm-loading-radmir-hub-font')) {
             const link = document.createElement('link');
-            link.id = 'radmir-hub-font';
+            link.id = 'wbm-loading-radmir-hub-font';
             link.rel = 'stylesheet';
             link.href = 'https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700;800&subset=cyrillic&display=swap';
             head.appendChild(link);
@@ -344,9 +351,9 @@
         }
 
         const head = document.head || document.documentElement;
-        if (head && !document.getElementById('radmir-hub-style')) {
+        if (head && !document.getElementById('wbm-loading-radmir-hub-style')) {
             const style = document.createElement('style');
-            style.id = 'radmir-hub-style';
+            style.id = 'wbm-loading-radmir-hub-style';
             style.textContent = `
                 @keyframes radmir-hub-enter {
                     from { opacity: 0; transform: translateY(14px) scale(.97); }
@@ -674,8 +681,15 @@
                     white-space: normal !important;
                     overflow-wrap: anywhere !important;
                 }
-                #radmir-hub-ui .rh-progress-area { margin-top: 7px !important; }
-                #radmir-hub-ui .rh-track { height: 3px !important; background: #e4e9ec !important; }
+                #radmir-hub-ui .rh-progress-area {
+                    width: min(220px, 100%) !important;
+                    margin-top: 7px !important;
+                }
+                #radmir-hub-ui .rh-track {
+                    width: 100% !important;
+                    height: 3px !important;
+                    background: #e4e9ec !important;
+                }
                 #radmir-hub-ui .rh-fill { background: #168ce2 !important; animation: none !important; }
                 #radmir-hub-ui.is-ok .rh-fill { background: #3ba760 !important; }
                 #radmir-hub-ui.is-error .rh-fill { background: #d84a4a !important; }
@@ -683,12 +697,13 @@
                 @media (prefers-reduced-motion: reduce) {
                     #radmir-hub-ui, #radmir-hub-ui * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
                 }
-            `;
+            `.replaceAll('radmir-hub-', 'wbm-loading-radmir-hub-')
+                .replaceAll('rh-toast-', 'wbm-loading-rh-toast-');
             head.appendChild(style);
         }
 
         const root = document.createElement('section');
-        root.id = 'radmir-hub-ui';
+        root.id = 'wbm-loading-radmir-hub-ui';
 
         const title = resolveToastTitle();
         root.setAttribute('role', 'status');
@@ -813,7 +828,7 @@
 
         allowedSources = [];
         document.querySelectorAll('[data-radmir-active-build="1"]').forEach((el) => el.remove());
-        document.getElementById('radmir-hub-notices')?.remove();
+        document.getElementById('wbm-loading-radmir-hub-notices')?.remove();
     }
 
     const ASI_LOAD_NOTICES = [
@@ -827,13 +842,13 @@
 
         clearTimeout(noticeTimer);
         noticeTimer = null;
-        document.getElementById('radmir-hub-notices')?.remove();
+        document.getElementById('wbm-loading-radmir-hub-notices')?.remove();
 
         const box = ensureUi();
         if (!box) return;
 
         const notices = document.createElement('div');
-        notices.id = 'radmir-hub-notices';
+        notices.id = 'wbm-loading-radmir-hub-notices';
         const mainToast = box.root.getBoundingClientRect();
         notices.style.cssText = [
             'position:fixed',
@@ -845,7 +860,7 @@
             'gap:7px',
             'width:min(345px,calc(100vw - 36px))',
             'pointer-events:none',
-            'font:600 12px "Segoe UI",Arial,sans-serif'
+            `font:600 12px ${FONT_STACK}`
         ].join(';');
 
         ASI_LOAD_NOTICES.forEach((message) => {
