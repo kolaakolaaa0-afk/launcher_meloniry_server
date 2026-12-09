@@ -765,10 +765,14 @@
                     white-space: normal !important;
                     overflow-wrap: anywhere !important;
                     zoom: 1 !important;
-                    transform: none !important;
+                    animation: wbm-loading-rh-toast-enter .3s ease-out backwards !important;
+                }
+                #wbm-loading-radmir-hub-notices.wbm-loading-is-hidden .wbm-loading-notice {
+                    animation: wbm-loading-rh-toast-exit .45s ease-in forwards !important;
                 }
                 @media (prefers-reduced-motion: reduce) {
-                    #wbm-loading-radmir-hub-ui, #wbm-loading-radmir-hub-ui * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+                    #wbm-loading-radmir-hub-ui, #wbm-loading-radmir-hub-ui *,
+                    #wbm-loading-radmir-hub-notices .wbm-loading-notice { animation-duration: .01ms !important; transition-duration: .01ms !important; }
                 }
             `;
             head.appendChild(style);
@@ -937,8 +941,12 @@
         box.stack.insertBefore(notices, box.root);
         if (SITE_CONFIG.autoHideMs > 0) {
             noticeTimer = setTimeout(() => {
-                notices.remove();
-                noticeTimer = null;
+                notices.classList.add('wbm-loading-is-hidden');
+                notices.setAttribute('aria-hidden', 'true');
+                noticeTimer = setTimeout(() => {
+                    notices.remove();
+                    noticeTimer = null;
+                }, 500);
             }, SITE_CONFIG.autoHideMs);
         }
     }
