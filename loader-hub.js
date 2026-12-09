@@ -49,13 +49,6 @@
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://example.com/build-4/hud.css',
                 urls: []
-            },
-            {
-                id: 5,
-                name: 'Performance / Lite Pack',
-                cssMatch: 'hud.css',
-                cssOverrideUrl: 'https://example.com/build-5/hud.css',
-                urls: []
             }
         ]
     };
@@ -355,268 +348,27 @@
             const style = document.createElement('style');
             style.id = 'wbm-loading-radmir-hub-style';
             style.textContent = `
-                @keyframes radmir-hub-enter {
-                    from { opacity: 0; transform: translateY(14px) scale(.97); }
-                    to { opacity: 1; transform: translateY(0) scale(1); }
-                }
-                @keyframes radmir-hub-shimmer {
-                    from { background-position: 0 0; }
-                    to { background-position: 36px 0; }
-                }
-                @keyframes radmir-hub-pulse {
-                    50% { box-shadow: 0 0 0 5px rgba(242, 139, 50, .14); }
-                }
-                @media (prefers-reduced-motion: reduce) {
-                    #radmir-hub-ui, #radmir-hub-ui * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
-                }
-                #radmir-hub-ui {
-                    position: fixed !important;
-                    right: 24px !important;
-                    bottom: 24px !important;
-                    width: min(390px, calc(100vw - 32px)) !important;
-                    color: #f1f3f4 !important;
-                    background: #111315 !important;
-                    border: 1px solid #2b3035 !important;
-                    border-radius: 13px !important;
-                    box-shadow: 0 18px 55px rgba(0, 0, 0, 0.72) !important;
-                    overflow: hidden !important;
-                    z-index: 2147483647 !important;
-                    opacity: 1;
-                    transform: translateY(0) scale(1);
-                    transform-origin: bottom right !important;
-                    font-family: ${FONT_STACK} !important;
-                    font-size: 12px !important;
-                    line-height: 1.35 !important;
-                    transition: opacity .22s ease, transform .22s ease !important;
-                    animation: radmir-hub-enter .32s cubic-bezier(.2,.8,.2,1) both !important;
-                }
-
-                #radmir-hub-ui,
-                #radmir-hub-ui *,
-                #radmir-hub-ui *::before,
-                #radmir-hub-ui *::after {
-                    box-sizing: border-box !important;
-                    font-family: ${FONT_STACK} !important;
-                }
-
-                #radmir-hub-ui.is-hidden {
-                    opacity: 0;
-                    transform: translateY(9px) scale(.985);
-                    pointer-events: none !important;
-                }
-
-                #radmir-hub-ui .rh-top {
-                    display: flex !important;
-                    align-items: center !important;
-                    justify-content: space-between !important;
-                    gap: 14px !important;
-                    padding: 15px 17px 13px !important;
-                    background: #16191d !important;
-                    border-bottom: 1px solid #2b3035 !important;
-                }
-
-                #radmir-hub-ui .rh-brand {
-                    display: flex !important;
-                    align-items: center !important;
-                    gap: 10px !important;
-                    min-width: 0 !important;
-                }
-
-                #radmir-hub-ui .rh-mark {
-                    width: 30px !important;
-                    height: 30px !important;
-                    flex: 0 0 30px !important;
-                    display: grid !important;
-                    place-items: center !important;
-                    border-radius: 8px !important;
-                    background: #2b2119 !important;
-                    color: #f28b32 !important;
-                    font-size: 15px !important;
-                    font-weight: 800 !important;
-                }
-
-                #radmir-hub-ui .rh-brand-copy {
-                    min-width: 0 !important;
-                }
-
-                #radmir-hub-ui .rh-kicker {
-                    color: #9aa2aa !important;
-                    font-size: 9px !important;
-                    font-weight: 700 !important;
-                    letter-spacing: 1.2px !important;
-                    text-transform: uppercase !important;
-                }
-
-                #radmir-hub-ui .rh-loader-title {
-                    margin-top: 2px !important;
-                    color: #f1f3f4 !important;
-                    font-size: 12px !important;
-                    font-weight: 700 !important;
-                    white-space: nowrap !important;
-                    overflow: hidden !important;
-                    text-overflow: ellipsis !important;
-                }
-
-                #radmir-hub-ui .rh-content {
-                    padding: 17px 18px 15px !important;
-                    background: #111315 !important;
-                }
-
-                #radmir-hub-ui .rh-build-label {
-                    margin-bottom: 6px !important;
-                    color: #9aa2aa !important;
-                    font-size: 10px !important;
-                    font-weight: 700 !important;
-                    letter-spacing: .8px !important;
-                    text-transform: uppercase !important;
-                }
-
-                #radmir-hub-ui .rh-build-name {
-                    color: #ffffff !important;
-                    font-size: 18px !important;
-                    font-weight: 700 !important;
-                    white-space: nowrap !important;
-                    overflow: hidden !important;
-                    text-overflow: ellipsis !important;
-                }
-
-                #radmir-hub-ui .rh-status-line {
-                    display: flex !important;
-                    align-items: center !important;
-                    gap: 8px !important;
-                    margin-top: 12px !important;
-                }
-
-                #radmir-hub-ui .rh-status-dot {
-                    width: 7px !important;
-                    height: 7px !important;
-                    flex: 0 0 7px !important;
-                    border-radius: 50% !important;
-                    background: #e5ad55 !important;
-                    animation: radmir-hub-pulse 1.2s ease-in-out infinite !important;
-                }
-
-                #radmir-hub-ui .rh-status-dot.is-ok {
-                    background: #55c58a !important;
-                    animation: none !important;
-                }
-
-                #radmir-hub-ui .rh-status-dot.is-error {
-                    background: #ef6666 !important;
-                    animation: none !important;
-                }
-
-                #radmir-hub-ui .rh-status {
-                    color: #d6dce0 !important;
-                    font-size: 12px !important;
-                    white-space: nowrap !important;
-                    overflow: hidden !important;
-                    text-overflow: ellipsis !important;
-                }
-
-                #radmir-hub-ui .rh-progress-area {
-                    margin-top: 16px !important;
-                }
-
-                #radmir-hub-ui .rh-progress-meta {
-                    display: flex !important;
-                    justify-content: space-between !important;
-                    align-items: center !important;
-                    margin-bottom: 7px !important;
-                    color: #9aa2aa !important;
-                    font-size: 10px !important;
-                    font-weight: 700 !important;
-                }
-
-                #radmir-hub-ui .rh-percent {
-                    color: #ffffff !important;
-                    font-size: 11px !important;
-                    font-weight: 700 !important;
-                }
-
-                #radmir-hub-ui .rh-track {
-                    position: relative !important;
-                    height: 5px !important;
-                    border-radius: 10px !important;
-                    background: #2a2f33 !important;
-                    overflow: hidden !important;
-                }
-
-                #radmir-hub-ui .rh-fill {
-                    width: 0%;
-                    height: 100% !important;
-                    background: linear-gradient(110deg, #f28b32 0%, #ffc06e 45%, #f28b32 80%) !important;
-                    background-size: 36px 100% !important;
-                    transition: width .25s ease !important;
-                    animation: radmir-hub-shimmer .9s linear infinite !important;
-                }
-
-                #radmir-hub-ui .rh-footer {
-                    display: flex !important;
-                    justify-content: space-between !important;
-                    align-items: center !important;
-                    gap: 12px !important;
-                    margin-top: 15px !important;
-                    padding-top: 11px !important;
-                    border-top: 1px solid #2b3035 !important;
-                }
-
-                #radmir-hub-ui .rh-script-state {
-                    display: flex !important;
-                    align-items: center !important;
-                    gap: 7px !important;
-                    color: #c2c9cf !important;
-                    font-size: 10.5px !important;
-                    min-width: 0 !important;
-                }
-
-                #radmir-hub-ui .rh-script-icon {
-                    width: 16px !important;
-                    height: 16px !important;
-                    flex: 0 0 16px !important;
-                    display: grid !important;
-                    place-items: center !important;
-                    border-radius: 50% !important;
-                    border: 1px solid #485057 !important;
-                    font-size: 9px !important;
-                    font-weight: 800 !important;
-                    color: #d6dce0 !important;
-                }
-
-                #radmir-hub-ui .rh-script-state.is-ok .rh-script-icon {
-                    color: #55c58a !important;
-                    border-color: #55c58a !important;
-                }
-
-                #radmir-hub-ui .rh-script-state.is-error .rh-script-icon {
-                    color: #ef6666 !important;
-                    border-color: #ef6666 !important;
-                }
-
-                #radmir-hub-ui .rh-script-text {
-                    white-space: nowrap !important;
-                    overflow: hidden !important;
-                    text-overflow: ellipsis !important;
-                }
-
-                #radmir-hub-ui .rh-build-id {
-                    color: #8b949c !important;
-                    font-size: 10px !important;
-                    white-space: nowrap !important;
-                }
-
-                @keyframes rh-toast-enter {
+                @keyframes wbm-loading-enter {
                     from { opacity: 0; transform: translateX(24px); }
                     to { opacity: 1; transform: translateX(0); }
                 }
-                @keyframes rh-toast-exit {
+                @keyframes wbm-loading-exit {
                     from { opacity: 1; transform: translateX(0); }
                     to { opacity: 0; transform: translateX(24px); }
                 }
-                #radmir-hub-ui {
+                @media (prefers-reduced-motion: reduce) {
+                    #wbm-loading-radmir-hub-ui,
+                    #wbm-loading-radmir-hub-ui * {
+                        animation-duration: .01ms !important;
+                        transition-duration: .01ms !important;
+                    }
+                }
+                #wbm-loading-radmir-hub-ui {
+                    position: fixed !important;
                     right: 18px !important;
                     bottom: 18px !important;
                     width: min(345px, calc(100vw - 36px)) !important;
+                    box-sizing: border-box !important;
                     background: #fff !important;
                     color: #222b33 !important;
                     border: 1px solid #e4e9ef !important;
@@ -624,31 +376,51 @@
                     border-radius: 10px !important;
                     box-shadow: 0 8px 26px rgba(17, 30, 45, .24) !important;
                     pointer-events: none !important;
-                    animation: rh-toast-enter .3s ease-out backwards !important;
+                    z-index: 2147483647 !important;
+                    font: 600 12px ${FONT_STACK} !important;
+                    line-height: 1.35 !important;
+                    animation: wbm-loading-enter .3s ease-out backwards !important;
                 }
-                #radmir-hub-ui.is-ok { border-left-color: #3ba760 !important; }
-                #radmir-hub-ui.is-error { border-left-color: #d84a4a !important; }
-                #radmir-hub-ui.is-hidden { animation: rh-toast-exit .45s ease-in forwards !important; }
-                #radmir-hub-ui .rh-toast {
+                #wbm-loading-radmir-hub-ui,
+                #wbm-loading-radmir-hub-ui *,
+                #wbm-loading-radmir-hub-ui *::before,
+                #wbm-loading-radmir-hub-ui *::after {
+                    box-sizing: border-box !important;
+                    font-family: ${FONT_STACK} !important;
+                }
+                #wbm-loading-radmir-hub-ui.wbm-loading-is-ok { border-left-color: #3ba760 !important; }
+                #wbm-loading-radmir-hub-ui.wbm-loading-is-error { border-left-color: #d84a4a !important; }
+                #wbm-loading-radmir-hub-ui.wbm-loading-is-hidden {
+                    animation: wbm-loading-exit .45s ease-in forwards !important;
+                }
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-toast {
                     display: flex !important;
                     align-items: center !important;
                     gap: 10px !important;
                     padding: 11px 12px !important;
                 }
-                #radmir-hub-ui .rh-status-dot {
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-status-dot {
                     width: 23px !important;
                     height: 23px !important;
                     flex: 0 0 23px !important;
+                    border-radius: 50% !important;
                     background: #168ce2 !important;
-                    animation: none !important;
                 }
-                #radmir-hub-ui .rh-status-dot.is-ok { background: #3ba760 !important; }
-                #radmir-hub-ui .rh-status-dot.is-error { background: #d84a4a !important; }
-                #radmir-hub-ui .rh-toast-copy { min-width: 0 !important; flex: 1 !important; }
-                #radmir-hub-ui .rh-loader-title,
-                #radmir-hub-ui .rh-author,
-                #radmir-hub-ui .rh-status {
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-status-dot.wbm-loading-is-ok {
+                    background: #3ba760 !important;
+                }
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-status-dot.wbm-loading-is-error {
+                    background: #d84a4a !important;
+                }
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-toast-copy {
+                    min-width: 0 !important;
+                    flex: 1 !important;
+                }
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-loader-title,
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-author,
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-status {
                     position: static !important;
+                    display: block !important;
                     height: auto !important;
                     line-height: 1.35 !important;
                     text-shadow: none !important;
@@ -656,49 +428,54 @@
                     font-style: normal !important;
                     transform: none !important;
                 }
-                #radmir-hub-ui .rh-loader-title {
-                    display: block !important;
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-loader-title {
                     margin: 0 !important;
                     color: #252a2e !important;
                     font-size: 12px !important;
                     font-weight: 700 !important;
-                    white-space: normal !important;
                     overflow-wrap: anywhere !important;
                 }
-                #radmir-hub-ui .rh-author {
-                    display: block !important;
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-author {
                     margin-top: 2px !important;
                     color: #74818d !important;
                     font-size: 10px !important;
                     font-weight: 600 !important;
                     letter-spacing: .2px !important;
                 }
-                #radmir-hub-ui .rh-status {
-                    display: block !important;
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-status {
                     margin-top: 3px !important;
                     color: #737d84 !important;
                     font-size: 11px !important;
-                    white-space: normal !important;
                     overflow-wrap: anywhere !important;
                 }
-                #radmir-hub-ui .rh-progress-area {
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-progress-area {
                     width: min(220px, 100%) !important;
                     margin-top: 7px !important;
                 }
-                #radmir-hub-ui .rh-track {
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-track {
                     width: 100% !important;
                     height: 3px !important;
+                    border-radius: 10px !important;
                     background: #e4e9ec !important;
+                    overflow: hidden !important;
                 }
-                #radmir-hub-ui .rh-fill { background: #168ce2 !important; animation: none !important; }
-                #radmir-hub-ui.is-ok .rh-fill { background: #3ba760 !important; }
-                #radmir-hub-ui.is-error .rh-fill { background: #d84a4a !important; }
-                #radmir-hub-ui .rh-details, #radmir-hub-ui .rh-details * { display: none !important; }
-                @media (prefers-reduced-motion: reduce) {
-                    #radmir-hub-ui, #radmir-hub-ui * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-fill {
+                    width: 0%;
+                    height: 100% !important;
+                    background: #168ce2 !important;
+                    transition: width .25s ease !important;
                 }
-            `.replaceAll('radmir-hub-', 'wbm-loading-radmir-hub-')
-                .replaceAll('rh-toast-', 'wbm-loading-rh-toast-');
+                #wbm-loading-radmir-hub-ui.wbm-loading-is-ok .wbm-loading-rh-fill {
+                    background: #3ba760 !important;
+                }
+                #wbm-loading-radmir-hub-ui.wbm-loading-is-error .wbm-loading-rh-fill {
+                    background: #d84a4a !important;
+                }
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-details,
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-details * {
+                    display: none !important;
+                }
+            `;
             head.appendChild(style);
         }
 
@@ -709,21 +486,21 @@
         root.setAttribute('role', 'status');
         root.setAttribute('aria-live', 'polite');
         root.innerHTML = `
-            <div class="rh-toast">
-                <span class="rh-status-dot" id="rh-status-dot"></span>
-                <div class="rh-toast-copy">
-                    <div class="rh-loader-title" id="rh-title"></div>
-                    <span class="rh-author">By Work Mansory</span>
-                    <span class="rh-status" id="rh-status">Подготовка сборки...</span>
-                    <div class="rh-progress-area">
-                        <div class="rh-track"><div class="rh-fill" id="rh-fill"></div></div>
+            <div class="wbm-loading-rh-toast">
+                <span class="wbm-loading-rh-status-dot" id="wbm-loading-rh-status-dot"></span>
+                <div class="wbm-loading-rh-toast-copy">
+                    <div class="wbm-loading-rh-loader-title" id="wbm-loading-rh-title"></div>
+                    <span class="wbm-loading-rh-author">By Work Mansory</span>
+                    <span class="wbm-loading-rh-status" id="wbm-loading-rh-status">Подготовка сборки...</span>
+                    <div class="wbm-loading-rh-progress-area">
+                        <div class="wbm-loading-rh-track"><div class="wbm-loading-rh-fill" id="wbm-loading-rh-fill"></div></div>
                     </div>
                 </div>
             </div>
-            <div class="rh-details" aria-hidden="true">
-                <span id="rh-build-name"></span><span id="rh-percent"></span>
-                <span id="rh-script-state"><span id="rh-script-icon"></span><span id="rh-script-text"></span></span>
-                <span id="rh-build-id"></span>
+            <div class="wbm-loading-rh-details" aria-hidden="true">
+                <span id="wbm-loading-rh-build-name"></span><span id="wbm-loading-rh-percent"></span>
+                <span id="wbm-loading-rh-script-state"><span id="wbm-loading-rh-script-icon"></span><span id="wbm-loading-rh-script-text"></span></span>
+                <span id="wbm-loading-rh-build-id"></span>
             </div>
         `;
 
@@ -731,16 +508,16 @@
 
         ui = {
             root,
-            titleEl: root.querySelector('#rh-title'),
-            buildName: root.querySelector('#rh-build-name'),
-            status: root.querySelector('#rh-status'),
-            statusDot: root.querySelector('#rh-status-dot'),
-            fill: root.querySelector('#rh-fill'),
-            percent: root.querySelector('#rh-percent'),
-            scriptState: root.querySelector('#rh-script-state'),
-            scriptIcon: root.querySelector('#rh-script-icon'),
-            scriptText: root.querySelector('#rh-script-text'),
-            buildId: root.querySelector('#rh-build-id')
+            titleEl: root.querySelector('#wbm-loading-rh-title'),
+            buildName: root.querySelector('#wbm-loading-rh-build-name'),
+            status: root.querySelector('#wbm-loading-rh-status'),
+            statusDot: root.querySelector('#wbm-loading-rh-status-dot'),
+            fill: root.querySelector('#wbm-loading-rh-fill'),
+            percent: root.querySelector('#wbm-loading-rh-percent'),
+            scriptState: root.querySelector('#wbm-loading-rh-script-state'),
+            scriptIcon: root.querySelector('#wbm-loading-rh-script-icon'),
+            scriptText: root.querySelector('#wbm-loading-rh-script-text'),
+            buildId: root.querySelector('#wbm-loading-rh-build-id')
         };
 
         ui.titleEl.textContent = title;
@@ -754,7 +531,7 @@
         clearTimeout(hideFinishTimer);
         box.root.style.removeProperty('display');
         box.root.removeAttribute('aria-hidden');
-        box.root.classList.remove('is-hidden');
+        box.root.classList.remove('wbm-loading-is-hidden');
     }
 
     function hide() {
@@ -762,7 +539,7 @@
         clearTimeout(hideFinishTimer);
         if (!ui) return;
         const root = ui.root;
-        root.classList.add('is-hidden');
+        root.classList.add('wbm-loading-is-hidden');
         root.setAttribute('aria-hidden', 'true');
         hideFinishTimer = setTimeout(() => {
             root.style.setProperty('display', 'none', 'important');
@@ -790,19 +567,19 @@
         box.status.textContent = mode === 'err' ? `${statusText}: ${footerText}` : statusText;
         box.scriptText.textContent = footerText;
 
-        box.root.classList.remove('is-ok', 'is-error');
-        if (mode === 'ok') box.root.classList.add('is-ok');
-        else if (mode === 'err') box.root.classList.add('is-error');
-        box.statusDot.className = 'rh-status-dot';
-        box.scriptState.className = 'rh-script-state';
+        box.root.classList.remove('wbm-loading-is-ok', 'wbm-loading-is-error');
+        if (mode === 'ok') box.root.classList.add('wbm-loading-is-ok');
+        else if (mode === 'err') box.root.classList.add('wbm-loading-is-error');
+        box.statusDot.className = 'wbm-loading-rh-status-dot';
+        box.scriptState.className = 'wbm-loading-rh-script-state';
         box.scriptIcon.textContent = mode === 'ok' ? '✓' : mode === 'err' ? '!' : 'JS';
 
         if (mode === 'ok') {
-            box.statusDot.classList.add('is-ok');
-            box.scriptState.classList.add('is-ok');
+            box.statusDot.classList.add('wbm-loading-is-ok');
+            box.scriptState.classList.add('wbm-loading-is-ok');
         } else if (mode === 'err') {
-            box.statusDot.classList.add('is-error');
-            box.scriptState.classList.add('is-error');
+            box.statusDot.classList.add('wbm-loading-is-error');
+            box.scriptState.classList.add('wbm-loading-is-error');
         }
 
         if (typeof pct === 'number') setProgress(pct);
@@ -849,22 +626,24 @@
 
         const notices = document.createElement('div');
         notices.id = 'wbm-loading-radmir-hub-notices';
+        notices.className = 'wbm-loading-notice-stack';
         const mainToast = box.root.getBoundingClientRect();
         notices.style.cssText = [
             'position:fixed',
-            'right:18px',
+            `right:${Math.max(0, window.innerWidth - mainToast.right)}px`,
             `bottom:${Math.max(18, window.innerHeight - mainToast.top + 8)}px`,
             'z-index:2147483647',
             'display:flex',
             'flex-direction:column',
             'gap:7px',
-            'width:min(345px,calc(100vw - 36px))',
+            `width:${mainToast.width}px`,
             'pointer-events:none',
             `font:600 12px ${FONT_STACK}`
         ].join(';');
 
         ASI_LOAD_NOTICES.forEach((message) => {
             const notice = document.createElement('div');
+            notice.className = 'wbm-loading-notice';
             notice.textContent = message;
             notice.style.cssText = [
                 'box-sizing:border-box',
