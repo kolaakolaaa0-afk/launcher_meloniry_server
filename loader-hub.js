@@ -49,6 +49,13 @@
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://example.com/build-4/hud.css',
                 urls: []
+            },
+            {
+                id: 5,
+                name: 'Performance / Lite Pack',
+                cssMatch: 'hud.css',
+                cssOverrideUrl: 'https://example.com/build-5/hud.css',
+                urls: []
             }
         ]
     };
@@ -348,39 +355,42 @@
             const style = document.createElement('style');
             style.id = 'wbm-loading-radmir-hub-style';
             style.textContent = `
-                @keyframes wbm-loading-enter {
-                    from { opacity: 0; transform: translateX(24px); }
-                    to { opacity: 1; transform: translateX(0); }
+                @keyframes wbm-loading-radmir-hub-enter {
+                    from { opacity: 0; transform: translateY(14px) scale(.97); }
+                    to { opacity: 1; transform: translateY(0) scale(1); }
                 }
-                @keyframes wbm-loading-exit {
-                    from { opacity: 1; transform: translateX(0); }
-                    to { opacity: 0; transform: translateX(24px); }
+                @keyframes wbm-loading-radmir-hub-shimmer {
+                    from { background-position: 0 0; }
+                    to { background-position: 36px 0; }
+                }
+                @keyframes wbm-loading-radmir-hub-pulse {
+                    50% { box-shadow: 0 0 0 5px rgba(242, 139, 50, .14); }
                 }
                 @media (prefers-reduced-motion: reduce) {
-                    #wbm-loading-radmir-hub-ui,
-                    #wbm-loading-radmir-hub-ui * {
-                        animation-duration: .01ms !important;
-                        transition-duration: .01ms !important;
-                    }
+                    #wbm-loading-radmir-hub-ui, #wbm-loading-radmir-hub-ui * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
                 }
                 #wbm-loading-radmir-hub-ui {
                     position: fixed !important;
-                    right: 18px !important;
-                    bottom: 18px !important;
-                    width: min(345px, calc(100vw - 36px)) !important;
-                    box-sizing: border-box !important;
-                    background: #fff !important;
-                    color: #222b33 !important;
-                    border: 1px solid #e4e9ef !important;
-                    border-left: 4px solid #168ce2 !important;
-                    border-radius: 10px !important;
-                    box-shadow: 0 8px 26px rgba(17, 30, 45, .24) !important;
-                    pointer-events: none !important;
+                    right: 24px !important;
+                    bottom: 24px !important;
+                    width: min(390px, calc(100vw - 32px)) !important;
+                    color: #f1f3f4 !important;
+                    background: #111315 !important;
+                    border: 1px solid #2b3035 !important;
+                    border-radius: 13px !important;
+                    box-shadow: 0 18px 55px rgba(0, 0, 0, 0.72) !important;
+                    overflow: hidden !important;
                     z-index: 2147483647 !important;
-                    font: 600 12px ${FONT_STACK} !important;
+                    opacity: 1;
+                    transform: translateY(0) scale(1);
+                    transform-origin: bottom right !important;
+                    font-family: ${FONT_STACK} !important;
+                    font-size: 12px !important;
                     line-height: 1.35 !important;
-                    animation: wbm-loading-enter .3s ease-out backwards !important;
+                    transition: opacity .22s ease, transform .22s ease !important;
+                    animation: wbm-loading-radmir-hub-enter .32s cubic-bezier(.2,.8,.2,1) both !important;
                 }
+
                 #wbm-loading-radmir-hub-ui,
                 #wbm-loading-radmir-hub-ui *,
                 #wbm-loading-radmir-hub-ui *::before,
@@ -388,11 +398,237 @@
                     box-sizing: border-box !important;
                     font-family: ${FONT_STACK} !important;
                 }
+
+                #wbm-loading-radmir-hub-ui.wbm-loading-is-hidden {
+                    opacity: 0;
+                    transform: translateY(9px) scale(.985);
+                    pointer-events: none !important;
+                }
+
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-top {
+                    display: flex !important;
+                    align-items: center !important;
+                    justify-content: space-between !important;
+                    gap: 14px !important;
+                    padding: 15px 17px 13px !important;
+                    background: #16191d !important;
+                    border-bottom: 1px solid #2b3035 !important;
+                }
+
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-brand {
+                    display: flex !important;
+                    align-items: center !important;
+                    gap: 10px !important;
+                    min-width: 0 !important;
+                }
+
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-mark {
+                    width: 30px !important;
+                    height: 30px !important;
+                    flex: 0 0 30px !important;
+                    display: grid !important;
+                    place-items: center !important;
+                    border-radius: 8px !important;
+                    background: #2b2119 !important;
+                    color: #f28b32 !important;
+                    font-size: 15px !important;
+                    font-weight: 800 !important;
+                }
+
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-brand-copy {
+                    min-width: 0 !important;
+                }
+
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-kicker {
+                    color: #9aa2aa !important;
+                    font-size: 9px !important;
+                    font-weight: 700 !important;
+                    letter-spacing: 1.2px !important;
+                    text-transform: uppercase !important;
+                }
+
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-loader-title {
+                    margin-top: 2px !important;
+                    color: #f1f3f4 !important;
+                    font-size: 12px !important;
+                    font-weight: 700 !important;
+                    white-space: nowrap !important;
+                    overflow: hidden !important;
+                    text-overflow: ellipsis !important;
+                }
+
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-content {
+                    padding: 17px 18px 15px !important;
+                    background: #111315 !important;
+                }
+
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-build-label {
+                    margin-bottom: 6px !important;
+                    color: #9aa2aa !important;
+                    font-size: 10px !important;
+                    font-weight: 700 !important;
+                    letter-spacing: .8px !important;
+                    text-transform: uppercase !important;
+                }
+
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-build-name {
+                    color: #ffffff !important;
+                    font-size: 18px !important;
+                    font-weight: 700 !important;
+                    white-space: nowrap !important;
+                    overflow: hidden !important;
+                    text-overflow: ellipsis !important;
+                }
+
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-status-line {
+                    display: flex !important;
+                    align-items: center !important;
+                    gap: 8px !important;
+                    margin-top: 12px !important;
+                }
+
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-status-dot {
+                    width: 7px !important;
+                    height: 7px !important;
+                    flex: 0 0 7px !important;
+                    border-radius: 50% !important;
+                    background: #e5ad55 !important;
+                    animation: wbm-loading-radmir-hub-pulse 1.2s ease-in-out infinite !important;
+                }
+
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-status-dot.wbm-loading-is-ok {
+                    background: #55c58a !important;
+                    animation: none !important;
+                }
+
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-status-dot.wbm-loading-is-error {
+                    background: #ef6666 !important;
+                    animation: none !important;
+                }
+
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-status {
+                    color: #d6dce0 !important;
+                    font-size: 12px !important;
+                    white-space: nowrap !important;
+                    overflow: hidden !important;
+                    text-overflow: ellipsis !important;
+                }
+
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-progress-area {
+                    margin-top: 16px !important;
+                }
+
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-progress-meta {
+                    display: flex !important;
+                    justify-content: space-between !important;
+                    align-items: center !important;
+                    margin-bottom: 7px !important;
+                    color: #9aa2aa !important;
+                    font-size: 10px !important;
+                    font-weight: 700 !important;
+                }
+
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-percent {
+                    color: #ffffff !important;
+                    font-size: 11px !important;
+                    font-weight: 700 !important;
+                }
+
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-track {
+                    position: relative !important;
+                    height: 5px !important;
+                    border-radius: 10px !important;
+                    background: #2a2f33 !important;
+                    overflow: hidden !important;
+                }
+
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-fill {
+                    width: 0%;
+                    height: 100% !important;
+                    background: linear-gradient(110deg, #f28b32 0%, #ffc06e 45%, #f28b32 80%) !important;
+                    background-size: 36px 100% !important;
+                    transition: width .25s ease !important;
+                    animation: wbm-loading-radmir-hub-shimmer .9s linear infinite !important;
+                }
+
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-footer {
+                    display: flex !important;
+                    justify-content: space-between !important;
+                    align-items: center !important;
+                    gap: 12px !important;
+                    margin-top: 15px !important;
+                    padding-top: 11px !important;
+                    border-top: 1px solid #2b3035 !important;
+                }
+
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-script-state {
+                    display: flex !important;
+                    align-items: center !important;
+                    gap: 7px !important;
+                    color: #c2c9cf !important;
+                    font-size: 10.5px !important;
+                    min-width: 0 !important;
+                }
+
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-script-icon {
+                    width: 16px !important;
+                    height: 16px !important;
+                    flex: 0 0 16px !important;
+                    display: grid !important;
+                    place-items: center !important;
+                    border-radius: 50% !important;
+                    border: 1px solid #485057 !important;
+                    font-size: 9px !important;
+                    font-weight: 800 !important;
+                    color: #d6dce0 !important;
+                }
+
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-script-state.wbm-loading-is-ok .wbm-loading-rh-script-icon {
+                    color: #55c58a !important;
+                    border-color: #55c58a !important;
+                }
+
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-script-state.wbm-loading-is-error .wbm-loading-rh-script-icon {
+                    color: #ef6666 !important;
+                    border-color: #ef6666 !important;
+                }
+
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-script-text {
+                    white-space: nowrap !important;
+                    overflow: hidden !important;
+                    text-overflow: ellipsis !important;
+                }
+
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-build-id {
+                    color: #8b949c !important;
+                    font-size: 10px !important;
+                    white-space: nowrap !important;
+                }
+
+                @keyframes wbm-loading-rh-toast-enter {
+                    from { opacity: 0; transform: translateX(24px); }
+                    to { opacity: 1; transform: translateX(0); }
+                }
+                @keyframes wbm-loading-rh-toast-exit {
+                    from { opacity: 1; transform: translateX(0); }
+                    to { opacity: 0; transform: translateX(24px); }
+                }
+                #wbm-loading-radmir-hub-ui {
+                    right: 18px !important;
+                    bottom: 18px !important;
+                    width: min(345px, calc(100vw - 36px)) !important;
+                    background: #fff !important;
+                    color: #222b33 !important;
+                    border: 1px solid #e4e9ef !important;
+                    border-left: 4px solid #168ce2 !important;
+                    border-radius: 10px !important;
+                    box-shadow: 0 8px 26px rgba(17, 30, 45, .24) !important;
+                    pointer-events: none !important;
+                    animation: wbm-loading-rh-toast-enter .3s ease-out backwards !important;
+                }
                 #wbm-loading-radmir-hub-ui.wbm-loading-is-ok { border-left-color: #3ba760 !important; }
                 #wbm-loading-radmir-hub-ui.wbm-loading-is-error { border-left-color: #d84a4a !important; }
-                #wbm-loading-radmir-hub-ui.wbm-loading-is-hidden {
-                    animation: wbm-loading-exit .45s ease-in forwards !important;
-                }
+                #wbm-loading-radmir-hub-ui.wbm-loading-is-hidden { animation: wbm-loading-rh-toast-exit .45s ease-in forwards !important; }
                 #wbm-loading-radmir-hub-ui .wbm-loading-rh-toast {
                     display: flex !important;
                     align-items: center !important;
@@ -403,24 +639,16 @@
                     width: 23px !important;
                     height: 23px !important;
                     flex: 0 0 23px !important;
-                    border-radius: 50% !important;
                     background: #168ce2 !important;
+                    animation: none !important;
                 }
-                #wbm-loading-radmir-hub-ui .wbm-loading-rh-status-dot.wbm-loading-is-ok {
-                    background: #3ba760 !important;
-                }
-                #wbm-loading-radmir-hub-ui .wbm-loading-rh-status-dot.wbm-loading-is-error {
-                    background: #d84a4a !important;
-                }
-                #wbm-loading-radmir-hub-ui .wbm-loading-rh-toast-copy {
-                    min-width: 0 !important;
-                    flex: 1 !important;
-                }
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-status-dot.wbm-loading-is-ok { background: #3ba760 !important; }
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-status-dot.wbm-loading-is-error { background: #d84a4a !important; }
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-toast-copy { min-width: 0 !important; flex: 1 !important; }
                 #wbm-loading-radmir-hub-ui .wbm-loading-rh-loader-title,
                 #wbm-loading-radmir-hub-ui .wbm-loading-rh-author,
                 #wbm-loading-radmir-hub-ui .wbm-loading-rh-status {
                     position: static !important;
-                    display: block !important;
                     height: auto !important;
                     line-height: 1.35 !important;
                     text-shadow: none !important;
@@ -429,13 +657,16 @@
                     transform: none !important;
                 }
                 #wbm-loading-radmir-hub-ui .wbm-loading-rh-loader-title {
+                    display: block !important;
                     margin: 0 !important;
                     color: #252a2e !important;
                     font-size: 12px !important;
                     font-weight: 700 !important;
+                    white-space: normal !important;
                     overflow-wrap: anywhere !important;
                 }
                 #wbm-loading-radmir-hub-ui .wbm-loading-rh-author {
+                    display: block !important;
                     margin-top: 2px !important;
                     color: #74818d !important;
                     font-size: 10px !important;
@@ -443,9 +674,11 @@
                     letter-spacing: .2px !important;
                 }
                 #wbm-loading-radmir-hub-ui .wbm-loading-rh-status {
+                    display: block !important;
                     margin-top: 3px !important;
                     color: #737d84 !important;
                     font-size: 11px !important;
+                    white-space: normal !important;
                     overflow-wrap: anywhere !important;
                 }
                 #wbm-loading-radmir-hub-ui .wbm-loading-rh-progress-area {
@@ -455,25 +688,15 @@
                 #wbm-loading-radmir-hub-ui .wbm-loading-rh-track {
                     width: 100% !important;
                     height: 3px !important;
-                    border-radius: 10px !important;
                     background: #e4e9ec !important;
-                    overflow: hidden !important;
                 }
-                #wbm-loading-radmir-hub-ui .wbm-loading-rh-fill {
-                    width: 0%;
-                    height: 100% !important;
-                    background: #168ce2 !important;
-                    transition: width .25s ease !important;
-                }
-                #wbm-loading-radmir-hub-ui.wbm-loading-is-ok .wbm-loading-rh-fill {
-                    background: #3ba760 !important;
-                }
-                #wbm-loading-radmir-hub-ui.wbm-loading-is-error .wbm-loading-rh-fill {
-                    background: #d84a4a !important;
-                }
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-fill { background: #168ce2 !important; animation: none !important; }
+                #wbm-loading-radmir-hub-ui.wbm-loading-is-ok .wbm-loading-rh-fill { background: #3ba760 !important; }
+                #wbm-loading-radmir-hub-ui.wbm-loading-is-error .wbm-loading-rh-fill { background: #d84a4a !important; }
                 #wbm-loading-radmir-hub-ui .wbm-loading-rh-details,
-                #wbm-loading-radmir-hub-ui .wbm-loading-rh-details * {
-                    display: none !important;
+                #wbm-loading-radmir-hub-ui .wbm-loading-rh-details * { display: none !important; }
+                @media (prefers-reduced-motion: reduce) {
+                    #wbm-loading-radmir-hub-ui, #wbm-loading-radmir-hub-ui * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
                 }
             `;
             head.appendChild(style);
