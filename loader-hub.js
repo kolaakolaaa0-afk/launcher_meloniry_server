@@ -49,6 +49,13 @@
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://example.com/build-4/hud.css',
                 urls: []
+            },
+            {
+                id: 5,
+                name: 'Performance / Lite Pack',
+                cssMatch: 'hud.css',
+                cssOverrideUrl: 'https://example.com/build-5/hud.css',
+                urls: []
             }
         ]
     };
@@ -688,13 +695,41 @@
                 #wbm-loading-radmir-hub-ui.wbm-loading-is-error .wbm-loading-rh-fill { background: #d84a4a !important; }
                 #wbm-loading-radmir-hub-ui .wbm-loading-rh-details,
                 #wbm-loading-radmir-hub-ui .wbm-loading-rh-details * { display: none !important; }
-                #wbm-loading-radmir-hub-notices {
+                #wbm-loading-radmir-hub-stack {
                     position: fixed !important;
+                    right: 18px !important;
+                    bottom: 18px !important;
+                    width: min(345px, calc(100vw - 36px)) !important;
+                    min-width: 0 !important;
+                    max-width: none !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    border: 0 !important;
+                    background: transparent !important;
+                    box-sizing: border-box !important;
+                    transform: none !important;
+                    z-index: 2147483647 !important;
+                    pointer-events: none !important;
+                }
+                #wbm-loading-radmir-hub-stack #wbm-loading-radmir-hub-ui {
+                    position: relative !important;
+                    right: auto !important;
+                    bottom: auto !important;
+                    width: 100% !important;
+                    min-width: 0 !important;
+                    max-width: 100% !important;
+                }
+                #wbm-loading-radmir-hub-notices {
+                    position: static !important;
                     display: flex !important;
                     flex-direction: column !important;
                     align-items: stretch !important;
+                    gap: 7px !important;
+                    width: 100% !important;
+                    min-width: 0 !important;
+                    max-width: 100% !important;
+                    margin: 0 0 7px !important;
                     box-sizing: border-box !important;
-                    z-index: 2147483647 !important;
                     pointer-events: none !important;
                     font-family: ${FONT_STACK} !important;
                     font-size: 12px !important;
@@ -756,10 +791,14 @@
             </div>
         `;
 
-        parent.appendChild(root);
+        const stack = document.createElement('div');
+        stack.id = 'wbm-loading-radmir-hub-stack';
+        stack.appendChild(root);
+        parent.appendChild(stack);
 
         ui = {
             root,
+            stack,
             titleEl: root.querySelector('#wbm-loading-rh-title'),
             buildName: root.querySelector('#wbm-loading-rh-build-name'),
             status: root.querySelector('#wbm-loading-rh-status'),
@@ -879,24 +918,6 @@
         const notices = document.createElement('div');
         notices.id = 'wbm-loading-radmir-hub-notices';
         notices.className = 'wbm-loading-notice-stack';
-        const mainToast = box.root.getBoundingClientRect();
-        notices.style.cssText = [
-            'position:fixed !important',
-            `right:${Math.max(0, window.innerWidth - mainToast.right)}px !important`,
-            `bottom:${Math.max(18, window.innerHeight - mainToast.top + 8)}px !important`,
-            'z-index:2147483647 !important',
-            'display:flex !important',
-            'flex-direction:column !important',
-            'align-items:stretch !important',
-            'gap:7px !important',
-            `width:${mainToast.width}px !important`,
-            `min-width:${mainToast.width}px !important`,
-            `max-width:${mainToast.width}px !important`,
-            'box-sizing:border-box !important',
-            'pointer-events:none !important',
-            `font:600 12px ${FONT_STACK} !important`,
-            'line-height:1.35 !important'
-        ].join(';');
 
         ASI_LOAD_NOTICES.forEach((message) => {
             const notice = document.createElement('div');
@@ -905,7 +926,7 @@
             notices.appendChild(notice);
         });
 
-        document.body.appendChild(notices);
+        box.stack.insertBefore(notices, box.root);
         if (SITE_CONFIG.autoHideMs > 0) {
             noticeTimer = setTimeout(() => {
                 notices.remove();
