@@ -728,14 +728,11 @@
                 }
                 #wbm-loading-radmir-hub-notices {
                     position: static !important;
-                    display: flex !important;
-                    flex-direction: column !important;
-                    align-items: stretch !important;
-                    gap: 7px !important;
+                    display: block !important;
                     width: 100% !important;
                     min-width: 0 !important;
                     max-width: 100% !important;
-                    margin: 0 0 7px !important;
+                    margin: 0 !important;
                     padding: 0 !important;
                     border: 0 !important;
                     box-sizing: border-box !important;
@@ -750,11 +747,10 @@
                 #wbm-loading-radmir-hub-notices .wbm-loading-notice {
                     display: block !important;
                     box-sizing: border-box !important;
-                    flex: 0 0 auto !important;
                     width: 100% !important;
                     min-width: 0 !important;
                     max-width: 100% !important;
-                    margin: 0 !important;
+                    margin: 0 0 7px !important;
                     padding: 11px 12px !important;
                     border: 1px solid #e4e9ef !important;
                     border-left: 4px solid #3ba760 !important;
