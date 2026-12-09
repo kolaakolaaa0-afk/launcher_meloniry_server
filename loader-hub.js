@@ -820,6 +820,7 @@
 
         allowedSources = [];
         document.querySelectorAll('[data-radmir-active-build="1"]').forEach((el) => el.remove());
+        document.getElementById('radmir-hub-notices')?.remove();
     }
 
     const ASI_LOAD_NOTICES = [
@@ -828,28 +829,57 @@
         'Колокольчик — изменить: /bell'
     ];
 
-    function showAsiLoadNotice(index, seq) {
-        if (seq !== loadSeq || index >= ASI_LOAD_NOTICES.length) return;
+    function showAsiLoadNotices(seq) {
+        if (seq !== loadSeq || !stagedAssets || !document.body) return;
 
-        const message = ASI_LOAD_NOTICES[index];
-        setState(message, message, 'ok', 100);
-        scheduleHide(false);
+        clearTimeout(noticeTimer);
+        noticeTimer = null;
+        document.getElementById('radmir-hub-notices')?.remove();
 
-        if (index + 1 < ASI_LOAD_NOTICES.length) {
+        const box = ensureUi();
+        if (!box) return;
+
+        const notices = document.createElement('div');
+        notices.id = 'radmir-hub-notices';
+        const mainToast = box.root.getBoundingClientRect();
+        notices.style.cssText = [
+            'position:fixed',
+            'right:18px',
+            `bottom:${Math.max(18, window.innerHeight - mainToast.top + 8)}px`,
+            'z-index:2147483647',
+            'display:flex',
+            'flex-direction:column',
+            'gap:7px',
+            'width:min(345px,calc(100vw - 36px))',
+            'pointer-events:none',
+            'font:600 12px "Segoe UI",Arial,sans-serif'
+        ].join(';');
+
+        ASI_LOAD_NOTICES.forEach((message) => {
+            const notice = document.createElement('div');
+            notice.textContent = message;
+            notice.style.cssText = [
+                'box-sizing:border-box',
+                'padding:11px 14px',
+                'border:1px solid #e4e9ef',
+                'border-left:4px solid #3ba760',
+                'border-radius:10px',
+                'background:#fff',
+                'color:#252a2e',
+                'box-shadow:0 8px 26px rgba(17,30,45,.24)',
+                'line-height:1.35',
+                'overflow-wrap:anywhere'
+            ].join(';');
+            notices.appendChild(notice);
+        });
+
+        document.body.appendChild(notices);
+        if (SITE_CONFIG.autoHideMs > 0) {
             noticeTimer = setTimeout(() => {
+                notices.remove();
                 noticeTimer = null;
-                showAsiLoadNotice(index + 1, seq);
-            }, Math.max(0, SITE_CONFIG.autoHideMs) + 500);
+            }, SITE_CONFIG.autoHideMs);
         }
-    }
-
-    function scheduleAsiLoadNotices(seq) {
-        if (window.RADMIR_SELECTED_BUILD_ID === undefined || window.RADMIR_SELECTED_BUILD_ID === null) return;
-
-        noticeTimer = setTimeout(() => {
-            noticeTimer = null;
-            showAsiLoadNotice(0, seq);
-        }, Math.max(0, SITE_CONFIG.autoHideMs) + 500);
     }
 
     function completeLoad(customText) {
@@ -863,7 +893,7 @@
         allowedSources = [];
         setState(customText || 'Сборка загружена', customText || 'Готово', 'ok', 100);
         scheduleHide(false);
-        scheduleAsiLoadNotices(loadSeq);
+        showAsiLoadNotices(loadSeq);
     }
 
     function failLoad(reasonText) {
