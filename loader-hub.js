@@ -49,13 +49,6 @@
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://example.com/build-4/hud.css',
                 urls: []
-            },
-            {
-                id: 5,
-                name: 'Performance / Lite Pack',
-                cssMatch: 'hud.css',
-                cssOverrideUrl: 'https://example.com/build-5/hud.css',
-                urls: []
             }
         ]
     };
@@ -830,7 +823,7 @@
     ];
 
     function showAsiLoadNotices(seq) {
-        if (seq !== loadSeq || !stagedAssets || !document.body) return;
+        if (seq !== loadSeq || window.RADMIR_SELECTED_BUILD_ID == null || !document.body) return;
 
         clearTimeout(noticeTimer);
         noticeTimer = null;
