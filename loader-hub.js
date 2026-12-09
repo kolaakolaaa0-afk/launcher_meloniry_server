@@ -27,7 +27,7 @@
                 id: 2,
                 name: 'Сырная шаурма',
                 cssMatch: 'hud.css',
-                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.css',
+                cssOverrideUrl: 'https://github.com/kolaakolaaa0-afk/shaurma-work-mansory/blob/main/radmir-old-hud.css',
                 urls: [
                     'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/image-shaurma-chez.js',
                     'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.js'
@@ -35,13 +35,10 @@
             },
             {
                 id: 3,
-                name: 'New Year’s vibe',
+                name: 'HUD & Interface Pack',
                 cssMatch: 'hud.css',
-                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.css',
-                urls: [
-                    'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/new-year.js',
-                    'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.js'
-                ]
+                cssOverrideUrl: 'https://example.com/build-3/hud.css',
+                urls: []
             },
             {
                 id: 4,
@@ -81,6 +78,7 @@
     let hideTimer = null;
     let hideFinishTimer = null;
     let timeoutTimer = null;
+    let noticeTimer = null;
     let activeElement = null;
     let activeErrorHandler = null;
     let allowedSources = [];
@@ -802,6 +800,8 @@
     function clearPending() {
         clearTimeout(timeoutTimer);
         timeoutTimer = null;
+        clearTimeout(noticeTimer);
+        noticeTimer = null;
 
         if (activeErrorHandler) {
             window.removeEventListener('error', activeErrorHandler);
@@ -819,6 +819,36 @@
         document.querySelectorAll('[data-radmir-active-build="1"]').forEach((el) => el.remove());
     }
 
+    const ASI_LOAD_NOTICES = [
+        'Радар — изменить: /radar',
+        'Прицелы — изменить: /pricel',
+        'Колокольчик — изменить: /bell'
+    ];
+
+    function showAsiLoadNotice(index, seq) {
+        if (seq !== loadSeq || index >= ASI_LOAD_NOTICES.length) return;
+
+        const message = ASI_LOAD_NOTICES[index];
+        setState(message, message, 'ok', 100);
+        scheduleHide(false);
+
+        if (index + 1 < ASI_LOAD_NOTICES.length) {
+            noticeTimer = setTimeout(() => {
+                noticeTimer = null;
+                showAsiLoadNotice(index + 1, seq);
+            }, Math.max(0, SITE_CONFIG.autoHideMs) + 500);
+        }
+    }
+
+    function scheduleAsiLoadNotices(seq) {
+        if (window.RADMIR_SELECTED_BUILD_ID === undefined || window.RADMIR_SELECTED_BUILD_ID === null) return;
+
+        noticeTimer = setTimeout(() => {
+            noticeTimer = null;
+            showAsiLoadNotice(0, seq);
+        }, Math.max(0, SITE_CONFIG.autoHideMs) + 500);
+    }
+
     function completeLoad(customText) {
         clearTimeout(timeoutTimer);
         timeoutTimer = null;
@@ -830,6 +860,7 @@
         allowedSources = [];
         setState(customText || 'Сборка загружена', customText || 'Готово', 'ok', 100);
         scheduleHide(false);
+        scheduleAsiLoadNotices(loadSeq);
     }
 
     function failLoad(reasonText) {
