@@ -49,13 +49,6 @@
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://example.com/build-4/hud.css',
                 urls: []
-            },
-            {
-                id: 5,
-                name: 'Performance / Lite Pack',
-                cssMatch: 'hud.css',
-                cssOverrideUrl: 'https://example.com/build-5/hud.css',
-                urls: []
             }
         ]
     };
@@ -697,27 +690,34 @@
                 #wbm-loading-radmir-hub-ui .wbm-loading-rh-details * { display: none !important; }
                 #wbm-loading-radmir-hub-stack {
                     position: fixed !important;
+                    display: block !important;
                     right: 18px !important;
                     bottom: 18px !important;
-                    width: min(345px, calc(100vw - 36px)) !important;
+                    width: 345px !important;
                     min-width: 0 !important;
-                    max-width: none !important;
+                    max-width: calc(100vw - 36px) !important;
                     margin: 0 !important;
                     padding: 0 !important;
                     border: 0 !important;
                     background: transparent !important;
                     box-sizing: border-box !important;
+                    zoom: 1 !important;
                     transform: none !important;
                     z-index: 2147483647 !important;
                     pointer-events: none !important;
                 }
                 #wbm-loading-radmir-hub-stack #wbm-loading-radmir-hub-ui {
                     position: relative !important;
+                    display: block !important;
                     right: auto !important;
                     bottom: auto !important;
                     width: 100% !important;
                     min-width: 0 !important;
                     max-width: 100% !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    box-sizing: border-box !important;
+                    zoom: 1 !important;
                 }
                 #wbm-loading-radmir-hub-notices {
                     position: static !important;
@@ -729,7 +729,11 @@
                     min-width: 0 !important;
                     max-width: 100% !important;
                     margin: 0 0 7px !important;
+                    padding: 0 !important;
+                    border: 0 !important;
                     box-sizing: border-box !important;
+                    zoom: 1 !important;
+                    transform: none !important;
                     pointer-events: none !important;
                     font-family: ${FONT_STACK} !important;
                     font-size: 12px !important;
@@ -757,6 +761,7 @@
                     line-height: 1.35 !important;
                     white-space: normal !important;
                     overflow-wrap: anywhere !important;
+                    zoom: 1 !important;
                     transform: none !important;
                 }
                 @media (prefers-reduced-motion: reduce) {
