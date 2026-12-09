@@ -695,6 +695,42 @@
                 #wbm-loading-radmir-hub-ui.wbm-loading-is-error .wbm-loading-rh-fill { background: #d84a4a !important; }
                 #wbm-loading-radmir-hub-ui .wbm-loading-rh-details,
                 #wbm-loading-radmir-hub-ui .wbm-loading-rh-details * { display: none !important; }
+                #wbm-loading-radmir-hub-notices {
+                    position: fixed !important;
+                    display: flex !important;
+                    flex-direction: column !important;
+                    align-items: stretch !important;
+                    box-sizing: border-box !important;
+                    z-index: 2147483647 !important;
+                    pointer-events: none !important;
+                    font-family: ${FONT_STACK} !important;
+                    font-size: 12px !important;
+                    font-weight: 600 !important;
+                    line-height: 1.35 !important;
+                }
+                #wbm-loading-radmir-hub-notices .wbm-loading-notice {
+                    display: block !important;
+                    box-sizing: border-box !important;
+                    flex: 0 0 auto !important;
+                    width: 100% !important;
+                    min-width: 0 !important;
+                    max-width: 100% !important;
+                    margin: 0 !important;
+                    padding: 11px 12px !important;
+                    border: 1px solid #e4e9ef !important;
+                    border-left: 4px solid #3ba760 !important;
+                    border-radius: 10px !important;
+                    background: #fff !important;
+                    color: #252a2e !important;
+                    box-shadow: 0 8px 26px rgba(17,30,45,.24) !important;
+                    font-family: ${FONT_STACK} !important;
+                    font-size: 12px !important;
+                    font-weight: 600 !important;
+                    line-height: 1.35 !important;
+                    white-space: normal !important;
+                    overflow-wrap: anywhere !important;
+                    transform: none !important;
+                }
                 @media (prefers-reduced-motion: reduce) {
                     #wbm-loading-radmir-hub-ui, #wbm-loading-radmir-hub-ui * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
                 }
@@ -852,34 +888,27 @@
         notices.className = 'wbm-loading-notice-stack';
         const mainToast = box.root.getBoundingClientRect();
         notices.style.cssText = [
-            'position:fixed',
-            `right:${Math.max(0, window.innerWidth - mainToast.right)}px`,
-            `bottom:${Math.max(18, window.innerHeight - mainToast.top + 8)}px`,
-            'z-index:2147483647',
-            'display:flex',
-            'flex-direction:column',
-            'gap:7px',
-            `width:${mainToast.width}px`,
-            'pointer-events:none',
-            `font:600 12px ${FONT_STACK}`
+            'position:fixed !important',
+            `right:${Math.max(0, window.innerWidth - mainToast.right)}px !important`,
+            `bottom:${Math.max(18, window.innerHeight - mainToast.top + 8)}px !important`,
+            'z-index:2147483647 !important',
+            'display:flex !important',
+            'flex-direction:column !important',
+            'align-items:stretch !important',
+            'gap:7px !important',
+            `width:${mainToast.width}px !important`,
+            `min-width:${mainToast.width}px !important`,
+            `max-width:${mainToast.width}px !important`,
+            'box-sizing:border-box !important',
+            'pointer-events:none !important',
+            `font:600 12px ${FONT_STACK} !important`,
+            'line-height:1.35 !important'
         ].join(';');
 
         ASI_LOAD_NOTICES.forEach((message) => {
             const notice = document.createElement('div');
             notice.className = 'wbm-loading-notice';
             notice.textContent = message;
-            notice.style.cssText = [
-                'box-sizing:border-box',
-                'padding:11px 14px',
-                'border:1px solid #e4e9ef',
-                'border-left:4px solid #3ba760',
-                'border-radius:10px',
-                'background:#fff',
-                'color:#252a2e',
-                'box-shadow:0 8px 26px rgba(17,30,45,.24)',
-                'line-height:1.35',
-                'overflow-wrap:anywhere'
-            ].join(';');
             notices.appendChild(notice);
         });
 
