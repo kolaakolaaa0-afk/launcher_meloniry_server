@@ -49,13 +49,6 @@
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://example.com/build-4/hud.css',
                 urls: []
-            },
-            {
-                id: 5,
-                name: 'Performance / Lite Pack',
-                cssMatch: 'hud.css',
-                cssOverrideUrl: 'https://example.com/build-5/hud.css',
-                urls: []
             }
         ]
     };
