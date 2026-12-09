@@ -35,10 +35,13 @@
             },
             {
                 id: 3,
-                name: 'HUD & Interface Pack',
+                name: 'New Year’s vibe',
                 cssMatch: 'hud.css',
-                cssOverrideUrl: 'https://example.com/build-3/hud.css',
-                urls: []
+                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.css',
+                urls: [
+                    'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/new-year.js',
+                    'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.js'
+                ]
             },
             {
                 id: 4,
