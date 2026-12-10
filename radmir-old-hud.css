@@ -1114,4 +1114,83 @@
         #app .modal .h-button {
           color: #f3f3f5 !important;
         }
+
+        html body #app .modal-container-wrapper,
+        html body #app .modal-container-wrapper::before,
+        html body #app .modal-container-wrapper::after {
+          background: rgba(28, 28, 30, 0.94) !important;
+          background-image: none !important;
+          border-color: rgba(255, 255, 255, 0.16) !important;
+        }
+
+        html body #app .graffiti-pattern,
+        html body #app .graffiti-pattern__image-wrapper,
+        html body #app .modal-container__error-message-pattern {
+          display: none !important;
+          background: none !important;
+          background-image: none !important;
+        }
+
+        html body #app .window-table__item,
+        html body #app .window-table__item_selected,
+        html body #app .window-table__item.selected,
+        html body #app .window-table__item[class*="selected"] {
+          background: rgba(20, 20, 22, 0.82) !important;
+          border: 0 !important;
+          box-shadow: none !important;
+          color: #e6e6e9 !important;
+          text-shadow: none !important;
+        }
+
+        html body #app .window-table__item:hover,
+        html body #app .window-table__item_selected:hover,
+        html body #app .window-table__item.selected:hover,
+        html body #app .window-table__item[class*="selected"]:hover {
+          background: rgba(92, 92, 96, 0.82) !important;
+          border: 0 !important;
+          box-shadow: none !important;
+          color: #ffffff !important;
+        }
+
+        html body #app .modal-container-wrapper .b-button,
+        html body #app .modal-container-wrapper .h-button,
+        html body #app .window .b-button,
+        html body #app .window .h-button {
+          background: #29292c !important;
+          background-image: none !important;
+          border-color: rgba(255, 255, 255, 0.2) !important;
+          box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16) !important;
+          color: #f3f3f5 !important;
+        }
+
+        html body #app .modal-container-wrapper .b-button__before,
+        html body #app .modal-container-wrapper .b-button__after,
+        html body #app .modal-container-wrapper .h-button__before,
+        html body #app .modal-container-wrapper .h-button__after,
+        html body #app .window .b-button__before,
+        html body #app .window .b-button__after,
+        html body #app .window .h-button__before,
+        html body #app .window .h-button__after {
+          background: #29292c !important;
+          background-image: none !important;
+        }
+
+        html body #app .window-list__container,
+        html body #app .window-table,
+        html body #app .window__content-container,
+        html body #app .window-list__container * {
+          scrollbar-width: none !important;
+          -ms-overflow-style: none !important;
+        }
+
+        html body #app .window-list__container::-webkit-scrollbar,
+        html body #app .window-table::-webkit-scrollbar,
+        html body #app .window__content-container::-webkit-scrollbar,
+        html body #app .window-list__container *::-webkit-scrollbar,
+        html body #app .window *::-webkit-scrollbar {
+          display: none !important;
+          width: 0 !important;
+          height: 0 !important;
+          background: transparent !important;
+        }
         }
