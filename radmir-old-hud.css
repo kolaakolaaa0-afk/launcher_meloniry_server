@@ -62,145 +62,150 @@
         }
         
         /* ----------всплывающиещя окна---------- */
-        /* Оверлей вокруг модалки */
-html body #app .modal-container-wrapper,
-html body #app [class*="modal-backdrop"],
-html body #app [class*="modal-overlay"] {
-  background-image: none !important;
-  background: rgba(10, 10, 12, 0.35) !important;
-  backdrop-filter: none !important;
-}
+        html body #app .modal-container-wrapper,
+    html body #app [class*="modal-backdrop"],
+    html body #app [class*="modal-overlay"],
+    html body [class*="dialog-backdrop"],
+    html body [class*="dialog-overlay"] {
+      background-image: none !important;
+      background: rgba(10, 10, 12, 0.35) !important;
+      backdrop-filter: none !important;
+    }
 
-/* Основное окно диалога (убираем граффити и жёлтую подсветку сверху) */
-html body #app .window,
-html body #app .modal-container-wrapper > div,
-html body #app .modal-container-wrapper [class*="window"],
-html body #app .modal-container-wrapper [class*="modal"] {
-  background: rgba(24, 24, 27, 0.92) !important;
-  background-color: rgba(24, 24, 27, 0.92) !important;
-  background-image: none !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  border-radius: 14px !important;
-  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.6) !important;
-  color: #f3f3f5 !important;
-}
+    /* Основное окно диалога */
+    html body #app .window,
+    html body #app .modal-container-wrapper > div,
+    html body #app .modal-container-wrapper [class*="window"],
+    html body #app .modal-container-wrapper [class*="modal"],
+    html body [class*="dialog__container"],
+    html body [class*="dialog-container"],
+    html body [class*="dialog-window"] {
+      background-color: rgba(24, 24, 27, 0.92) !important;
+      background-image: none !important;
+      border: 1px solid rgba(255, 255, 255, 0.14) !important;
+      border-radius: 14px !important;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65) !important;
+      color: #f3f3f5 !important;
+    }
 
-/* Глушим псевдоэлементы с граффити и жёлтым свечением */
-html body #app .window::before,
-html body #app .window::after,
-html body #app .window-header::before,
-html body #app .window-header::after,
-html body #app [class*="window__header"]::before,
-html body #app [class*="window__header"]::after {
-  display: none !important;
-  content: none !important;
-  background: none !important;
-  background-image: none !important;
-}
+    /* Глушим жёлтую шапку / граффити / псевдоэлементы */
+    html body #app .window::before,
+    html body #app .window::after,
+    html body #app .window-header::before,
+    html body #app .window-header::after,
+    html body #app [class*="window__header"]::before,
+    html body #app [class*="window__header"]::after,
+    html body [class*="dialog"]::before,
+    html body [class*="dialog"]::after {
+      display: none !important;
+      content: none !important;
+      background: none !important;
+      background-image: none !important;
+    }
 
-/* Заголовок (убираем дефолтный курсив и жёлтый фон) */
-html body #app .window-header,
-html body #app [class*="window__header"],
-html body #app [class*="modal-header"] {
-  background: transparent !important;
-  background-image: none !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
-  font-style: normal !important;
-}
+    /* Заголовок без курсива и жёлтого фона */
+    html body #app .window-header,
+    html body #app [class*="window__header"],
+    html body #app [class*="modal-header"],
+    html body [class*="dialog__header"],
+    html body [class*="dialog-header"] {
+      background: transparent !important;
+      background-image: none !important;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+      font-style: normal !important;
+    }
 
-html body #app .window-header *,
-html body #app [class*="window__header"] * {
-  font-style: normal !important;
-}
+    html body #app .window-header *,
+    html body #app [class*="window__header"] *,
+    html body [class*="dialog__header"] *,
+    html body [class*="dialog-header"] * {
+      font-style: normal !important;
+    }
 
-/* Контейнер списка */
-html body #app .window-table {
-  background: transparent !important;
-  padding: 6px 14px !important;
-}
+    /* Список */
+    html body #app .window-table,
+    html body [class*="dialog__list"],
+    html body [class*="dialog-list"] {
+      background: transparent !important;
+      padding: 6px 14px !important;
+    }
 
-/* Пункты списка (плашки) */
-html body #app .window-table__item {
-  background: rgba(16, 16, 18, 0.72) !important;
-  color: #e6e6e9 !important;
-  border: none !important;
-  border-radius: 12px !important;
-  margin: 6px 0 !important;
-  padding: 10px 16px !important;
-  text-align: center !important;
-  font-style: normal !important;
-  transition: background-color 0.14s ease, color 0.14s ease !important;
-}
+    /* Пункты списка */
+    html body #app .window-table__item,
+    html body [class*="dialog__item"],
+    html body [class*="dialog-item"] {
+      background: rgba(16, 16, 18, 0.72) !important;
+      background-image: none !important;
+      color: #e6e6e9 !important;
+      border: none !important;
+      border-radius: 12px !important;
+      margin: 6px 0 !important;
+      padding: 10px 16px !important;
+      text-align: center !important;
+      font-style: normal !important;
+      transition: background-color 0.14s ease, color 0.14s ease !important;
+    }
 
-/* Наведение / выбранный пункт */
-html body #app .window-table__item:hover,
-html body #app .window-table__item.active,
-html body #app .window-table__item--active,
-html body #app .window-table__item[class*="selected"],
-html body #app .window-table__item[class*="active"] {
-  background: rgba(92, 92, 96, 0.75) !important;
-  color: #ffffff !important;
-}
+    /* Выделение / наведение / активный пункт */
+    html body #app .window-table__item:hover,
+    html body #app .window-table__item.active,
+    html body #app .window-table__item--active,
+    html body #app .window-table__item[class*="selected"],
+    html body #app .window-table__item[class*="active"],
+    html body [class*="dialog__item"]:hover,
+    html body [class*="dialog__item"][class*="active"],
+    html body [class*="dialog__item"][class*="selected"] {
+      background: rgba(92, 92, 96, 0.78) !important;
+      background-image: none !important;
+      color: #ffffff !important;
+    }
 
-/* Убираем серую полосу скроллбара справа */
-html body #app .window-table::-webkit-scrollbar,
-html body #app .window *::-webkit-scrollbar {
-  width: 0px !important;
-  height: 0px !important;
-  display: none !important;
-  background: transparent !important;
-}
+    /* Убираем серую полосу скролла */
+    html body *::-webkit-scrollbar {
+      width: 0px !important;
+      height: 0px !important;
+      display: none !important;
+      background: transparent !important;
+    }
 
-html body #app .window-table::-webkit-scrollbar-track,
-html body #app .window-table::-webkit-scrollbar-thumb,
-html body #app .window *::-webkit-scrollbar-track,
-html body #app .window *::-webkit-scrollbar-thumb {
-  background: transparent !important;
-  border: none !important;
-  display: none !important;
-}
+    html body *::-webkit-scrollbar-track,
+    html body *::-webkit-scrollbar-thumb {
+      display: none !important;
+      background: transparent !important;
+      border: none !important;
+    }
 
-/* Кнопки снизу («ДАЛЕЕ» / «ЗАКРЫТЬ») — без жёлтого и без курсива */
-html body #app .window button,
-html body #app [class*="window__footer"] button,
-html body #app [class*="window-footer"] button,
-html body #app [class*="window__buttons"] button {
-  background: rgba(255, 255, 255, 0.08) !important;
-  background-image: none !important;
-  color: #e4e4e7 !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
-  border-radius: 10px !important;
-  box-shadow: none !important;
-  font-style: normal !important;
-  font-weight: 600 !important;
-  letter-spacing: 0.4px !important;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease !important;
-}
+    /* Кнопки снизу без жёлтого и без курсива */
+    html body #app .window button,
+    html body #app [class*="window__footer"] button,
+    html body #app [class*="window-footer"] button,
+    html body [class*="dialog"] button {
+      background: rgba(255, 255, 255, 0.08) !important;
+      background-image: none !important;
+      color: #e4e4e7 !important;
+      border: 1px solid rgba(255, 255, 255, 0.16) !important;
+      border-radius: 10px !important;
+      box-shadow: none !important;
+      font-style: normal !important;
+      font-weight: 600 !important;
+      letter-spacing: 0.4px !important;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease !important;
+    }
 
-/* Первая кнопка («ДАЛЕЕ») — чистая белая/светлая в тон списку */
-html body #app .window button:first-of-type,
-html body #app [class*="window__footer"] button:first-of-type,
-html body #app [class*="window-footer"] button:first-of-type {
-  background: #e4e4e7 !important;
-  color: #141416 !important;
-  border-color: #e4e4e7 !important;
-}
+    html body #app .window button:first-of-type,
+    html body #app [class*="window__footer"] button:first-of-type,
+    html body [class*="dialog"] button:first-of-type {
+      background: #e4e4e7 !important;
+      color: #141416 !important;
+      border-color: #e4e4e7 !important;
+    }
 
-html body #app .window button:first-of-type:hover,
-html body #app [class*="window__footer"] button:first-of-type:hover,
-html body #app [class*="window-footer"] button:first-of-type:hover {
-  background: #ffffff !important;
-  color: #09090b !important;
-}
-
-/* Вторая кнопка («ЗАКРЫТЬ») при наведении */
-html body #app .window button:last-of-type:hover,
-html body #app [class*="window__footer"] button:last-of-type:hover,
-html body #app [class*="window-footer"] button:last-of-type:hover {
-  background: rgba(255, 255, 255, 0.16) !important;
-  color: #ffffff !important;
-  border-color: rgba(255, 255, 255, 0.28) !important;
-}
+    html body #app .window button:first-of-type:hover,
+    html body #app [class*="window__footer"] button:first-of-type:hover,
+    html body [class*="dialog"] button:first-of-type:hover {
+      background: #ffffff !important;
+      color: #09090b !important;
+    }
         
         #app .modal-container {
           border: none;
