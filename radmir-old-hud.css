@@ -62,18 +62,26 @@
         }
         
         /* ----------всплывающиещя окна---------- */
-        #app .modal-container-wrapper,
-        [class*="modal"] [class*="wrapper"],
-        [class*="dialog"] [class*="container"] {
-          border: 1px solid var(--hassle-border);
-          border-radius: 10px;
-          background-color: var(--hassle-bg-panel);
-          /* При необходимости верни сюда свой background-image / url(...) */
-          backdrop-filter: blur(8px);
-          font-family: var(--hassle-font);
-          color: #ffffff;
-          box-sizing: border-box;
-        }
+        :root {
+  --hassle-font: 'GothamPro Regular', -apple-system, BlinkMacSystemFont, sans-serif;
+  --hassle-bg-panel: rgba(16, 18, 24, 0.88);
+  --hassle-border: rgba(255, 255, 255, 0.1);
+  --hassle-accent: #ff8c00;
+}
+
+/* Базовые модальные / диалоговые окна */
+#app .modal-container-wrapper,
+[class*="modal"] [class*="wrapper"],
+[class*="dialog"] [class*="container"] {
+  border: 1px solid var(--hassle-border);
+  border-radius: 10px;
+  background-color: var(--hassle-bg-panel);
+  /* При необходимости верни сюда свой background-image / url(...) */
+  backdrop-filter: blur(8px);
+  font-family: var(--hassle-font);
+  color: #ffffff;
+  box-sizing: border-box;
+}
         
         #app .modal-container {
           border: none;
