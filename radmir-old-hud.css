@@ -1183,14 +1183,45 @@
           -ms-overflow-style: none !important;
         }
 
-        html body #app .window-list__container::-webkit-scrollbar,
-        html body #app .window-table::-webkit-scrollbar,
-        html body #app .window__content-container::-webkit-scrollbar,
-        html body #app .window-list__container *::-webkit-scrollbar,
-        html body #app .window *::-webkit-scrollbar {
+        html body .window-list__container::-webkit-scrollbar,
+        html body .window-table::-webkit-scrollbar,
+        html body .window__content-container::-webkit-scrollbar,
+        html body .window-list__container *::-webkit-scrollbar,
+        html body .window *::-webkit-scrollbar,
+        html body .modal-container-wrapper *::-webkit-scrollbar {
           display: none !important;
           width: 0 !important;
           height: 0 !important;
           background: transparent !important;
         }
+
+        html body .graffiti-pattern,
+        html body .graffiti-pattern__image-wrapper,
+        html body .modal-container__error-message-pattern {
+          display: none !important;
+          background: none !important;
+          background-image: none !important;
+        }
+
+        html body .modal-container-wrapper,
+        html body .modal-container-wrapper::before,
+        html body .modal-container-wrapper::after {
+          background: rgba(28, 28, 30, 0.94) !important;
+          background-image: none !important;
+        }
+
+        html body .modal-container-wrapper .b-button,
+        html body .modal-container-wrapper .h-button,
+        html body .modal-container-wrapper .b-button__before,
+        html body .modal-container-wrapper .b-button__after,
+        html body .modal-container-wrapper .h-button__before,
+        html body .modal-container-wrapper .h-button__after {
+          background: #29292c !important;
+          background-image: none !important;
+          color: #f3f3f5 !important;
+        }
+
+        html body .window-list__container {
+          overflow-x: hidden !important;
+          overflow-y: auto !important;
         }
