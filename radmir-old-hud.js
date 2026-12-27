@@ -96,7 +96,7 @@
                 <div class="old-top">
                     <div class="old-logo">
                         <img id="serverLogo" src="" alt="Server logo">
-                        <div class="old-bonus" id="bonus">x3</div>
+                        <div class="old-bonus" id="bonus" data-bonus="3">x3</div>
                     </div>
                     <div class="old-main">
                         <div class="old-params">
@@ -174,6 +174,13 @@
     function setImage(id, source) {
         const element = document.getElementById(id);
         if (element && source && element.getAttribute("src") !== source) element.src = source;
+    }
+
+    function getWeaponImage(info) {
+        if (Number(info.weapon) !== 0) return assets.weapon?.[info.weapon];
+        const selection = window.__wbmFistLogoSettings?.get().selected ?? 0;
+        const selectedKey = selection === 0 ? "0" : `0.${selection}`;
+        return assets.weapon?.[selectedKey] || assets.weapon?.["0"];
     }
 
     function preloadWeapons() {
@@ -363,7 +370,7 @@
         }
 
         const info = gameHud.info;
-        setImage("weaponIcon", assets.weapon?.[info.weapon]);
+        setImage("weaponIcon", getWeaponImage(info));
         setMoney(info.money);
         const values = [info.show, info.showBars, info.health, info.armour, info.hunger, info.breath,
             info.money, info.wanted, info.weapon, info.ammoInClip, info.totalAmmo, info.isShowFreeze,
@@ -387,6 +394,8 @@
         setText("ammoClip", info.ammoInClip);
         setText("ammoTotal", info.totalAmmo);
         setText("bonus", `x${gameHud.bonus}`);
+        const bonus = document.getElementById("bonus");
+        if (bonus) bonus.dataset.bonus = String(Number(gameHud.bonus));
         setImage("serverLogo", assets.logo?.[gameHud.server]);
         const ammo = document.querySelector("#hud .old-weapon__ammo");
         if (ammo) ammo.classList.toggle("hidden", Number(info.weapon) < 16);
