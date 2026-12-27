@@ -171,6 +171,8 @@
         document.body.appendChild(wrapper.firstElementChild);
     }
 
+    let fistLogoReadWarningShown = false;
+
     function setImage(id, source) {
         const element = document.getElementById(id);
         if (element && source && element.getAttribute("src") !== source) element.src = source;
@@ -178,7 +180,19 @@
 
     function getWeaponImage(info) {
         if (Number(info.weapon) !== 0) return assets.weapon?.[info.weapon];
-        const selection = window.__wbmFistLogoSettings?.get().selected ?? 0;
+        let selection = 0;
+        const settings = window.__wbmFistLogoSettings;
+        if (settings && typeof settings.get === "function") {
+            try {
+                const value = settings.get();
+                if (value && Number.isInteger(value.selected)) selection = value.selected;
+            } catch (error) {
+                if (!fistLogoReadWarningShown) {
+                    console.warn("[RadmirOldHud] Could not read the selected fist logo; using the default.", error);
+                    fistLogoReadWarningShown = true;
+                }
+            }
+        }
         const selectedKey = selection === 0 ? "0" : `0.${selection}`;
         return assets.weapon?.[selectedKey] || assets.weapon?.["0"];
     }
